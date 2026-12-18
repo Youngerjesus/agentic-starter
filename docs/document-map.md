@@ -49,6 +49,7 @@ This document is the canonical navigation map for repository documents and durab
 
 ## 작업과 실험 기록
 
+- `experiments/`: 독립 실험 자료를 둘 기본 폴더다. 담당 에이전트가 실험별 자료를 저장하며 `git ls-files experiments/`로 보존된 파일을 찾는다. 빈 폴더도 `.gitkeep`으로 유지한다.
 - [시스템 지도](system-map.md) → [모듈 목록](../src/README.md) → 각 모듈의 README와 구현으로 이동한다.
 - [작업 기록](../.claude/skills/operation-loop/SKILL.md)과 [조회 명령](../.claude/skills/operation-loop/references/commands.md)은 목표, 가설, 결정, 결과와 평가를 잇는다. 승인 범위는 [메모리 규칙](rules/memory.md)을 따른다.
 - [벤치마크 목록](../benchmarks/README.md)에서 세트별 재현 명령을 찾는다. [벤치마크 원칙](benchmark-principles.md)과 [탐색 절차](../.claude/skills/exploration-loop/SKILL.md)를 따른다. 요구사항별 `requirements/<id>/exploration-log.md`는 [기록 양식](../.claude/skills/exploration-loop/templates/exploration-log.md)으로 시작한다.

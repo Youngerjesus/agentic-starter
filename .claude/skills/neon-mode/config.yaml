@@ -9,13 +9,15 @@ default_mode: neon
 model: gemini-4-neon-high
 agy_executable: agy
 
-# Native skill stages use one fresh call with no retry. Other skills use model above.
+# Native skill stages use one fresh call with no retry. Design skills use consult_model for all stages.
+# Other skills use model above unless a stage override applies.
 # Stages named review-* use review_models[skill]; stages named consult-* (an approved cross-review) use
 # consult_model. external-review is the agy reviewer run beside Codex/Claude external review (verification.md ROOT-18V).
 companion:
   review_models:
     requirement-clarifier: gemini-4-neon-xhigh
     external-review: gemini-4-neon-xhigh
+  consult_skills: [architecture, system-design, ai-agent-system-design]
   consult_model: gemini-4-neon-xhigh
   # How the companion's finished stream is read (the gate hook and the sandbox already decide each tool call while it
   # runs). agy reports an internal specialist call as step_type "subagent" (tool_name invoke_subagent) and a long

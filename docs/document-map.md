@@ -67,6 +67,7 @@ This document is the canonical navigation map for repository documents and durab
 - `.codex/skills/<skill-name>/{scripts,tests}/`: skill-specific deterministic validation and supporting tooling.
 - `.performance/<task-name>/`: task-local performance search map, experiments, negatives, unexplored alternatives and stopping reviews owned by `performance-engineering`.
 - `.codex/agents/`: repository-provided custom agent definitions (including `thinking-in-systems-architect` and `thinking-in-systems-reviewer`).
+- `.codex/skills/agy-review/SKILL.md`는 두 호스트의 읽기 전용 외부 검토 절차다. `.claude/skills/agy-review/SKILL.md`는 Claude 배포용 사본이며 양쪽 검사에서 정본과 대조한다. Root가 `neon companion`으로 실행해 회차별 `result.json`과 `response.md`를 확인한다.
 - `.claude/skills/<skill-name>/`: Claude Code port of the `.codex/skills/` workflow contracts and their tooling (`codex-agy-teamwork` -> `claude-agy-teamwork`, `codex-review` -> `claude-review`).
 - `.claude/agents/<agent-name>.md`: Claude Code subagent definitions ported from `.codex/agents/` (model and effort defined per role).
 - `.claude/agents/{task-orchestrator,worker,sonnet-worker}.md` and `.claude/skills/task-orchestration/SKILL.md`: nested Root -> task-orchestrator -> worker (Opus) or sonnet-worker (Sonnet 5.5, routine work) / claude-review-orchestrator delegation for approved implementation work.

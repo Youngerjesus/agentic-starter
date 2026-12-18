@@ -47,7 +47,7 @@ For a first session, try this prompt.
 | Define the problem and a measurable outcome | [problem-solution-fit](.codex/skills/problem-solution-fit/SKILL.md) → [solution-refiner](.codex/skills/solution-refiner/SKILL.md) |
 | Resolve open questions and document requirements | [grill-me](.claude/skills/grill-me/SKILL.md) → [requirement-clarifier](.claude/skills/requirement-clarifier/SKILL.md) |
 | Write tests and investigate failures | [tdd-workflow](.codex/skills/tdd-workflow/SKILL.md) · [systematic-debugging](.claude/skills/systematic-debugging/SKILL.md) |
-| Review changes and transfer context | [Codex review](.codex/skills/codex-review/SKILL.md) · [Claude review](.claude/skills/claude-review/SKILL.md) · [handoff](.codex/skills/handoff/SKILL.md) |
+| Review changes and transfer context | [Codex review](.codex/skills/codex-review/SKILL.md) · [Claude review](.claude/skills/claude-review/SKILL.md) · [Agy review](.codex/skills/agy-review/SKILL.md) · [handoff](.codex/skills/handoff/SKILL.md) |
 
 ## Verification
 

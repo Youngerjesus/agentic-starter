@@ -259,6 +259,13 @@ def _role_tools(role: Dict[str, Any], extra_disallowed: Tuple[str, ...] = ()) ->
     return disallowed
 
 
+def external_model(role: Dict[str, Any]) -> str:
+    model = role.get("external_model")
+    if not isinstance(model, str) or not model.strip():
+        raise ReviewConfigurationError(f"External Claude review role {CRO_ROLE_PATH} requires external_model")
+    return model.strip()
+
+
 def build_review_agents() -> Dict[str, Dict[str, Any]]:
     """Inline `--agents` definitions for the canonical read-only review leaves.
 
@@ -309,9 +316,13 @@ def build_claude_command(
         "through Bash. Other Bash commands are not pre-approved and are denied in this non-interactive run.\n"
     )
     agents = build_review_agents()
+    # Only the external session shares the CRO's review model across all children.
+    model = external_model(role)
+    for agent in agents.values():
+        agent.update(model=model, effort=role["effort"])
     cmd = [
         os.environ.get("CLAUDE_BIN") or "claude", "-p",
-        "--model", role["model"],
+        "--model", model,
         "--effort", role["effort"],
         "--append-system-prompt", instructions,
         "--agents", json.dumps(agents, ensure_ascii=False),

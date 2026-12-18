@@ -67,7 +67,7 @@ def test_command_reaches_contained_process_with_canonical_cro_root(
     assert args[0] == "-p"
     assert _value(args, "--append-system-prompt").startswith(canonical["prompt"])
     assert _value(args, "--effort") == canonical["effort"] == "high"
-    assert _value(args, "--model") == canonical["model"] == "opus"
+    assert _value(args, "--model") == canonical["external_model"]
     assert {"Edit", "Write", "NotebookEdit"} <= set(_value(args, "--disallowedTools").split(","))
     assert _value(args, "--output-format") == "stream-json"
     assert args[-1].count(agenda) == 1
@@ -82,6 +82,10 @@ def test_command_reaches_contained_process_with_canonical_cro_root(
     [
         None,
         "no frontmatter\n",
+        *[
+            f"---\nmodel: opus\neffort: high\n{field}disallowedTools: Edit, Write\n---\nReview.\n"
+            for field in ("", "external_model: '  '\n", "external_model: 42\n")
+        ],
         "---\nmodel: opus\neffort: high\ndisallowedTools: Edit, Write\nunterminated: [\n",
         "---\nmodel: opus\neffort: high\ndisallowedTools: Edit, Write, NotebookEdit\n---\n",
         "---\nmodel: opus\neffort: high\ndisallowedTools: Edit, Write, NotebookEdit\n---\n   \n",
@@ -156,8 +160,8 @@ def test_external_target_binds_canonical_read_only_review_leaves_and_shared_guid
         definition = agents[agent_id]
         assert definition["description"] == canonical["description"]
         assert definition["prompt"] == canonical["prompt"] and definition["prompt"]
-        assert definition["model"] == "opus"
-        assert definition["effort"] == canonical["effort"]
+        assert definition["model"] == _value(command, "--model")
+        assert definition["effort"] == _value(command, "--effort")
         # Read-only and unable to delegate further.
         assert {"Edit", "Write", "NotebookEdit", "Agent"} <= set(definition["disallowedTools"])
 

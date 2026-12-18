@@ -205,6 +205,18 @@ def companion(rt: Runtime, skill: str, stage: str, run_dir: Path, brief: Path) -
         raise NeonError(f"단계 입력을 읽지 못함: {exc}") from exc
     if len(prompt.encode("utf-8")) > rt.config["first_message_max_bytes"]:
         raise NeonError("검토 요청이 너무 깁니다. 경로와 줄 범위를 넘기세요")
+    settings = rt.config["companion"]
+    model = rt.config["model"]
+    if skill == "external-review" and (
+        not stage.startswith("review-") or not settings.get("review_models", {}).get(skill)
+    ):
+        raise NeonError("외부 검토에는 review- 단계와 전용 모델 설정이 필요합니다")
+    if skill in settings.get("consult_skills", ()):
+        model = settings["consult_model"]
+    elif stage.startswith("review-"):
+        model = settings["review_models"].get(skill, model)
+    elif stage.startswith("consult-"):
+        model = settings.get("consult_model", model)
     phase = run_dir / f"{skill}--{stage}"
     try:
         # A missing run folder is made, not refused: callers kept failing on a fresh one (2026-12-13)
@@ -221,12 +233,6 @@ def companion(rt: Runtime, skill: str, stage: str, run_dir: Path, brief: Path) -
     except OSError as exc:
         raise NeonError(f"단계 결과 폴더를 만들 수 없음: {exc}") from exc
 
-    settings = rt.config["companion"]
-    model = rt.config["model"]
-    if stage.startswith("review-"):
-        model = settings["review_models"].get(skill, model)
-    elif stage.startswith("consult-"):
-        model = settings.get("consult_model", model)
     start = monotonic()
     facts = {"skill": skill, "stage": stage, "model": model, "started": iso(rt.now())}
     block = block_state(rt)
@@ -237,7 +243,14 @@ def companion(rt: Runtime, skill: str, stage: str, run_dir: Path, brief: Path) -
     else:
         try:
             login = expand(rt.config["login_home"] or "~")
-            with TemporaryDirectory(prefix="neon-companion-") as folder:
+            with (TemporaryDirectory(prefix="neon-companion-") as folder,
+                  TemporaryDirectory(prefix="neon-bin-") as bin_dir):
+                # macOS TLS needs to read the executable. Keep hidden login folders denied
+                # and stage only the binary outside the provider's writable scratch.
+                exe = str(Path(exe).resolve())
+                relative = Path(exe).relative_to(login.resolve(), walk_up=True)
+                if relative.parts and relative.parts[0].startswith(".") and relative.parts[0] != "..":
+                    exe = shutil.copy2(exe, bin_dir)
                 scratch = Path(folder).resolve()
                 home = make_plain_home(scratch, str(login))
                 profile = sandbox_profile(scratch, login, install_gate(scratch, home, settings))

@@ -2,6 +2,7 @@
 name: claude-review-orchestrator
 description: "Read-only review orchestrator for free-form review requests, launched by the claude-review skill adapter (`claude -p`) or as the reviewer of one task's change inside the task-orchestrator loop; inspects the workspace and selects a fixed, stage-based minimal reviewer set: implementation-brake solo or with one reviewer per change; requirement-outcome and, when an accepted OAC applies, oac-verifier at requirement completion; other specialists only on caller request."
 model: opus
+external_model: claude-fable-5-2
 effort: high
 disallowedTools: Edit, Write, NotebookEdit
 agy_provider_dispatch_eligible: false

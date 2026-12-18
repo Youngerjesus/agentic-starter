@@ -64,7 +64,7 @@ def _executor(tmp_path, monkeypatch, results, *, selected=None):
     if selected:
         config['agy_model'] = selected
     (tmp_path / 'task.json').write_text(json.dumps(config))
-    harness = engine.SimpleHarnessEngine(tmp_path, agy_timeout_seconds=2)
+    harness = engine.SimpleHarnessEngine(tmp_path)
     monkeypatch.setattr(engine.shutil, 'which', lambda _: '/bin/agy')
     monkeypatch.setattr(harness, '_ensure_controls_dir', lambda _: tmp_path)
     monkeypatch.setattr(harness, '_candidate_digest', lambda _: 'candidate')

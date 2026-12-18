@@ -78,7 +78,8 @@ def test_prompt_preserves_author_agenda_and_allows_workspace_inspection_without_
     assert "Author review agenda" in prompt
 
 
-def test_headless_command_uses_canonical_cro_as_root_and_schema_stays_opt_in() -> None:
+def test_headless_command_uses_canonical_cro_as_root_and_schema_stays_opt_in(monkeypatch) -> None:
+    monkeypatch.delenv("CLAUDE_BIN", raising=False)
     prompt = "Review this workspace."
     bundled_schema = Path(__file__).resolve().parent.parent / "schemas" / "finding_schema.json"
     role_path = Path(__file__).resolve().parents[4] / ".claude" / "agents" / "claude-review-orchestrator.md"
@@ -91,7 +92,7 @@ def test_headless_command_uses_canonical_cro_as_root_and_schema_stays_opt_in() -
         return command[command.index(flag) + 1]
 
     assert unstructured[:2] == ["claude", "-p"]
-    assert value(unstructured, "--model") == role["model"] == "opus"
+    assert value(unstructured, "--model") == role["external_model"]
     assert value(unstructured, "--effort") == role["effort"]
     assert value(unstructured, "--append-system-prompt").startswith(role["prompt"])
     assert set(value(unstructured, "--disallowedTools").split(",")) >= {"Edit", "Write", "NotebookEdit"}

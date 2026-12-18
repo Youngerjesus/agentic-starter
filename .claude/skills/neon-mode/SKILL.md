@@ -56,14 +56,15 @@ companion's sandbox.
    Set `PYTHON` to the repository's Python interpreter with its tooling dependencies. Use the returned background
    execution handle and `<run-dir>/<skill>--<stage>/result.json` to collect. The launcher claims the stage directory
    before starting, so repeating the same command cannot create a second call. It starts one fresh agy conversation
-   with the configured model (xhigh for requirement-clarifier reviews), bounded runtime and no automatic retry. agy can
+   with the configured model (Neon XHigh for all architecture, system-design and ai-agent-system-design stages via `companion.consult_skills` and `consult_model`, and for requirement-clarifier and external reviews via `review_models`), bounded runtime and no automatic retry. agy can
    organize its own internal specialists and returns one result. Reading and read-only shell work are allowed.
-   Any skill name works (lowercase letters, digits, hyphens). The tool hook refuses only the names in
+   Use the exact skill name as `--skill` for design (`architecture`, `system-design`, or `ai-agent-system-design`). Other names use their own routing. The tool hook refuses only the names in
    `companion.denied_tools` and `denied_tool_prefixes` (file writes, connectors, browser); agy's other tools pass.
    The macOS sandbox permits writes only in disposable provider scratch and blocks loopback network and protected
    local services. The read rules block `.env` and its variants and sensitive paths in the source login home,
    including existing hidden folders, `.ssh`, `.config`, `.codex`, `.local/share`, and
-   `.local/state`. Repository, Git, memory and external mutations are forbidden. macOS cannot start this
+   `.local/state`. When agy is installed under a hidden login folder, the runner copies only the executable to a
+   separate temporary directory outside writable scratch for macOS TLS verification. Repository, Git, memory and external mutations are forbidden. macOS cannot start this
    sandbox inside another command sandbox. If the host applies its own command sandbox, use a host-authorized
    command path that can start the companion's own sandbox. When unavailable, keep the native work going and
    record the sandbox start failure.

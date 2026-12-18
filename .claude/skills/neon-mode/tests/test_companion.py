@@ -79,10 +79,16 @@ def test_external_review_stage_uses_xhigh_review_model(env, monkeypatch):
     runner.companion(env.rt, "external-review", "review-1", env.tmp, brief)
     settings = env.rt.config["companion"]
     assert models == {"external-review--review-1": settings["review_models"]["external-review"]}
-    assert settings["review_models"]["external-review"] == settings["consult_model"] == "gemini-4-neon-xhigh"
 
 
-def test_consult_stage_uses_consult_model(env, monkeypatch):
+@pytest.mark.parametrize(("skill", "stage"), [
+    ("root-cause-solution", "consult-1"),
+    ("architecture", "options-and-tradeoffs"),
+    ("system-design", "design-challenge"),
+    ("ai-agent-system-design", "system-analysis"),
+    ("ai-agent-system-design", "system-review"),
+])
+def test_consult_stage_uses_consult_model(env, monkeypatch, skill, stage):
     brief = env.tmp / "brief.md"
     brief.write_text("Find the root cause.")
     models = []
@@ -95,7 +101,7 @@ def test_consult_stage_uses_consult_model(env, monkeypatch):
 
     monkeypatch.setattr(runner.sandbox, "sandbox_available", lambda: True)
     monkeypatch.setattr(runner, "run_process", process)
-    runner.companion(env.rt, "root-cause-solution", "consult-1", env.tmp, brief)
+    runner.companion(env.rt, skill, stage, env.tmp, brief)
     assert models == [env.rt.config["companion"]["consult_model"]]
 
 
@@ -367,3 +373,43 @@ def test_a_finished_answer_is_kept_and_what_the_record_shows_becomes_a_warning(
     assert Path(result["response_file"]).read_text() == "The opinion."
     assert any(warning in line for line in result["warnings"])
     assert json.loads((env.tmp / "architecture--consult-x" / "result.json").read_text())["warnings"] == result["warnings"]
+
+
+def test_external_review_never_uses_general_model(env):
+    brief = env.tmp / "brief.md"
+    brief.write_text("Review this change.")
+    with pytest.raises(NeonError, match="review-"):
+        runner.companion(env.rt, "external-review", "work", env.tmp, brief)
+    env.rt.config["companion"]["review_models"].pop("external-review")
+    with pytest.raises(NeonError, match="전용 모델"):
+        runner.companion(env.rt, "external-review", "review-1", env.tmp, brief)
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_external_review_stages_hidden_executable_outside_writable_scratch(env, monkeypatch, linked):
+    brief = env.tmp / "brief.md"
+    brief.write_text("Review the candidate.")
+    binary = env.login / ".local/bin/agy"
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    if linked:
+        binary.symlink_to(env.tmp / "visible-agy")
+    binary.write_text("test executable")
+    binary.chmod(0o700)
+    env.rt.config["agy_executable"] = str(binary)
+    copies = []
+
+    def process(argv, scratch, _home, phase, _timeout):
+        copy = Path(argv[3])
+        assert not copy.is_relative_to(scratch) and not copy.is_relative_to(env.login)
+        assert copy.read_bytes() == binary.read_bytes() and os.access(copy, os.X_OK)
+        assert str(binary.parent.parent) in argv[2]
+        copies.append(copy)
+        (phase / "agy.jsonl").touch()
+        (phase / "agy.stderr").touch()
+        return 1, False
+
+    monkeypatch.setattr(runner.sandbox, "sandbox_available", lambda: True)
+    monkeypatch.setattr(runner, "run_process", process)
+    runner.companion(env.rt, "external-review", "review-1", env.tmp, brief)
+    assert len(copies) == 1
+    assert copies[0].exists() == linked

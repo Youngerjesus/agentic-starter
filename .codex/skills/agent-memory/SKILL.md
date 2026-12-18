@@ -7,6 +7,8 @@ description: "Use when Codex must save or look up durable project memory in the 
 
 ## Workflow
 
+See the [installation guide](../../../.claude/skills/agent-memory/references/installation.md) for prerequisites, PostgreSQL setup and project registration. Run `.codex/skills/agent-memory/scripts/install --check` for a local check. Only use `--apply` with explicit approval for database changes.
+
 Read the [optional integration guide](../../../.claude/skills/agent-memory/SKILL.md). If no external installation is configured, skip memory operations and use repository documents. The Codex entry point is `.codex/skills/agent-memory/scripts/am`. The canonical manual is `$AGENT_MEMORY_SKILL_DIR/SKILL.md`.
 
 프로젝트에서 `am map --json`을 열어 현재 쓸 수 있는 용도와 소속을 찾는다. [등록·해제와 진단](../../../.claude/skills/agent-memory/references/domains.md)을 참고한다. 해결책이 불확실한 목표에는 [operation-loop](../operation-loop/SKILL.md)를 사용한다. 제안 전과 재개 시 [Context Loader](../context-loading/SKILL.md)에 `am op related`를 통한 실패 경험과 반례 조회를 맡긴다. Operation의 L1~L4는 기존 기억 계층과 구별하고, 기록과 관계는 소유자 승인 후에만 반영한다.

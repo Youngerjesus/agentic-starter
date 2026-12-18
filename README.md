@@ -62,7 +62,7 @@ Follow the [verification guide](docs/rules/verification.md) when adding applicat
 
 ## Optional integrations
 
-- **[Agent Memory](.claude/skills/agent-memory/SKILL.md)** requires a separate installation and a registered project. Both hosts use the same launcher. Set `AGENT_MEMORY_SKILL_DIR` locally and check `.codex/skills/agent-memory/scripts/am map --json` before recording decisions. The starter includes no database, session history, or scheduled jobs.
+- **[Agent Memory](.claude/skills/agent-memory/SKILL.md)** requires a separate installation and a registered project. Follow the [installation guide](.claude/skills/agent-memory/references/installation.md) to locate the external package and prepare PostgreSQL. Set `AGENT_MEMORY_SKILL_DIR` locally, run `.codex/skills/agent-memory/scripts/install --check`, then check `.codex/skills/agent-memory/scripts/am map --json` before recording decisions. The starter includes no database, session history, or scheduled jobs.
 - **[Neon](.claude/skills/neon-mode/SKILL.md)** and [multi-model consultation](.codex/skills/multi-model-consultation/SKILL.md) can send material to external providers. Confirm the allowed inputs, credentials, and cost before use.
 - **Playwright MCP** is opt-in. Review the command and package version in [.mcp.example.json](.mcp.example.json) before copying it to a local `.mcp.json`.
 

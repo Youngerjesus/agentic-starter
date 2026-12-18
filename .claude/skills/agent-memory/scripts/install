@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Check an external Agent Memory skill or explicitly run its installer."""
+
+import argparse
+import os
+from pathlib import Path
+import sys
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(69)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        allow_abbrev=False,
+        epilog="See references/installation.md before installing. Register separately.",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Check local files and Python only (default).")
+    mode.add_argument("--apply", action="store_true", help="Run am install --json with PostgreSQL admin access.")
+    args = parser.parse_args()
+    if sys.version_info < (3, 11):
+        fail("Agent Memory setup requires Python 3.11 or newer.")
+
+    here = Path(__file__).resolve().parent
+    repo = here.parents[3]
+    skill = Path(os.environ.get("AGENT_MEMORY_SKILL_DIR", ""))
+    home = Path(os.environ.get("AGENT_MEMORY_HOME", Path.home() / ".agent-memory"))
+    if not skill.is_absolute() or not home.is_absolute():
+        fail("Set AGENT_MEMORY_SKILL_DIR to an absolute path. Use an absolute AGENT_MEMORY_HOME if set.")
+    for path in (skill, home, skill / "scripts/am", home / "venv", home / "config.toml"):
+        if path.resolve().is_relative_to(repo):
+            fail("Keep the full external skill and AGENT_MEMORY_HOME outside this checkout.")
+    for name in ("SKILL.md", "scripts/am", "requirements.txt", "agent_memory/__init__.py",
+                 "agent_memory/__main__.py", "agent_memory/install.py"):
+        if not (skill / name).is_file():
+            fail(f"Missing {name}. Set AGENT_MEMORY_SKILL_DIR to the complete external skill.")
+    if not os.access(skill / "scripts/am", os.X_OK):
+        fail("The external scripts/am must be executable.")
+    config = home / "config.toml"
+    target = str(config) if config.exists() else "installer defaults"
+    print(f"Local files and Python OK. Database settings from {target}.", file=sys.stderr)
+    if args.apply:
+        os.environ["PYTHONSAFEPATH"] = "1"
+        os.execv(here / "am", ["am", "install", "--json"])
+
+
+if __name__ == "__main__":
+    main()

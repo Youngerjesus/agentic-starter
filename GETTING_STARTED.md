@@ -109,7 +109,7 @@
 
    프로젝트별 실험 기록 위치와 예산은 [탐색 설정](.claude/skills/exploration-loop/references/repo-bindings.md)을 맞춘다. [Neon](.claude/skills/neon-mode/SKILL.md)은 참여 스킬에서 기본으로 선택되는 외부 자문이다. 사용 전에 허용된 자료와 비용, agy 설치와 로그인을 확인한다. 현재 호스트만 쓰려면 요청에 “Codex로” 또는 “Claude로”를 명시한다. [메모리](.claude/skills/agent-memory/SKILL.md)는 사용할 프로젝트만 별도로 등록한다. 복제만으로 DB, 로그인 정보, 예약 작업이 설정되지는 않는다.
 
-   Agent Memory 서버와 CLI는 포함하지 않는다. 이미 별도 설치한 경우에만 [연동 안내](.claude/skills/agent-memory/SKILL.md)에 따라 로컬 환경 변수를 지정한다. 연결하지 않아도 기본 검증은 실행할 수 있다.
+   Agent Memory 서버와 CLI는 포함하지 않는다. [설치 가이드](.claude/skills/agent-memory/references/installation.md)에서 외부 패키지 준비와 PostgreSQL 설정 방법을 확인한다. 이미 설치했다면 [연동 안내](.claude/skills/agent-memory/SKILL.md)에 따라 등록 상태만 확인한다. 연결하지 않아도 기본 검증은 실행할 수 있다.
 
    옵션 없는 `scripts/verify`는 모든 일반 작업 완료 전에 통과해야 하는 빠른 offline baseline이다. 새 프로젝트에서는 스택에 맞는 빠른 체크를 기본 모드에 추가하고, 전체 애플리케이션 회귀검사는 `--regression`에 추가한다. 템플릿에서 상속한 Codex 워크플로 검증은 `--codex-tooling`에 그대로 유지한다.
 

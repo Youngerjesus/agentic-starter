@@ -7,6 +7,8 @@ description: Use an explicitly configured external Agent Memory installation to 
 
 This optional integration uses a separately installed, compatible Agent Memory skill. Without one, continue with repository documents and skip memory operations. Do not install software, initialize a database or ingest sessions as part of project setup.
 
+See the [installation guide](references/installation.md) for prerequisites, PostgreSQL setup and project registration. Run `.claude/skills/agent-memory/scripts/install --check` for a local check. Only use `--apply` with explicit approval for database changes.
+
 ## Commands
 
 Use an existing Agent Memory installation with its own `scripts/am`, `agent_memory/`, and `SKILL.md`, plus a configured PostgreSQL database with pgvector and Apache AGE. The wrapper expects the skill directory itself. Configure the absolute path in your local shell and run these checks from the repository root.

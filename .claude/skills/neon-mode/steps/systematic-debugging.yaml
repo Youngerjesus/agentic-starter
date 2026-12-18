@@ -1,0 +1,245 @@
+# Section classification and step table for systematic-debugging (038 AC-001).
+# Hierarchical skill: rows performed by the debug-parent-orchestrator actor
+# (.claude/agents/debug-parent-orchestrator.md) carry the id prefix `parent-`; rows without the
+# prefix are performed by the Claude Session Root (local routes, dispatch, owner-facing work).
+# not-a-step: "reference @./..." lines under the title — load directives; the files are listed as step references below.
+# not-a-step: Core Rule — constraint that orders the rows below.
+# not-a-step: Route the Debugging Tier (paragraph "Choose investigation fan-out...") — sizing constraint; Root's solo choice is in row route-tier, the Parent's fan-out is row parent-fanout-plan.
+# not-a-step: Ownership Boundary — role ownership description; each owned act is a row below.
+# not-a-step: Hierarchical Workflow (fail-closed paragraph "Missing, stale, partial...") — constraint applied by the gate rows.
+# not-a-step: Anti-Patterns — prohibitions; no act.
+# not-a-step: debug-parent-orchestrator.md "Boundaries" — prohibitions on the actor; no act.
+skill: systematic-debugging
+final_steps: [final-response]
+sources:
+  - .claude/skills/systematic-debugging/SKILL.md
+  - .claude/agents/debug-parent-orchestrator.md
+sections:
+  - id: route-tier
+    class: main_author
+    output: "Route the Debugging Tier: route judgment trivial, standard, complex or architecture-brake from observed evidence. Root makes no Neon call before dispatch; on hierarchical routes the actor's first Neon conversation confirms or reclassifies the route; on local routes Root's first Neon call does"
+    step: route-tier
+    references:
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: reclassify-route
+    class: main_author
+    output: "Route the Debugging Tier and Stop Conditions: reclassification judgment when evidence changes or architecture-brake signals persist on a local route"
+    step: reclassify-route
+    references:
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: dispatch-parent
+    class: hands_on
+    output: "Route the Debugging Tier: spawn exactly one debug-parent-orchestrator with the `neon handoff --run RUN` packet"
+  - id: non-reproduction-next-step
+    class: main_author
+    output: "Route the Debugging Tier: for a non-reproducing issue, the next reproduction or monitoring step recommendation (no root-cause claim)"
+    step: non-reproduction-next-step
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: local-reproduce
+    class: hands_on
+    output: "Workflow 1: read the complete failure, run the reproduction and collect traces"
+  - id: local-investigate-boundary
+    class: main_author
+    output: "Workflow 1: judgment locating the first divergent boundary and the backward trace"
+    step: investigate-boundary
+    references:
+      - .claude/skills/systematic-debugging/root-cause-tracing.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: local-pattern-analysis
+    class: main_author
+    output: "Workflow 2: comparison synthesis of working and broken paths across code, inputs, config, environment and order"
+    step: pattern-analysis
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: local-hypothesis
+    class: main_author
+    output: "Workflow 3: one stated hypothesis, falsifying experiment and expected observation"
+    step: hypothesis-and-experiment
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+      - .claude/skills/systematic-debugging/condition-based-waiting.md
+  - id: local-run-check
+    class: hands_on
+    output: "Workflow 3: run the decisive check and capture its output"
+  - id: local-interpret-check
+    class: main_author
+    output: "Workflow 3 and Stop Conditions: judgment whether the result supports or rejects the hypothesis, and the stop-and-return-to-investigation decision"
+    step: interpret-experiment
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: runtime-debugger-need
+    class: main_author
+    output: "Runtime Debugger: judgment that a causal hypothesis needs live execution state and which breakpoints observe the first divergence"
+    step: runtime-debugger-plan
+    references:
+      - .claude/skills/systematic-debugging/references/runtime-debugger.md
+  - id: runtime-debugger-session
+    class: hands_on
+    output: "Runtime Debugger: drive DebugMCP (interpreter, breakpoints, stepping) and stop the session before handing off. On the hierarchical route Root does not drive the session itself; it coordinates the shared DebugMCP server for the Parent's designated session owner (debug-parent-orchestrator.md responsibilities: coordinate any shared server through the Root), so only one session uses it at a time and it is cleaned up on every exit"
+  - id: local-root-cause-gate
+    class: main_author
+    output: "Workflow 4 and Root Cause Claim Gate: gate verdict on direct vs deeper cause, masked failure, path coverage, architecture-brake and evidence quality"
+    step: root-cause-gate
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+      - .claude/skills/systematic-debugging/root-cause-tracing.md
+  - id: mutation-approval-question
+    class: main_author
+    output: "Ownership Boundary and Hierarchical Workflow: the mutation-approval question to the owner, naming the proposed behavior and files (from the local fix design, or from the Parent's passed gate and its mutation-authority request)"
+    step: mutation-approval-question
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: ask-mutation-approval
+    class: owner_dialogue
+    output: "Ownership Boundary: relay Neon's mutation-approval question and the owner's answer"
+  - id: mutation-authority-interpretation
+    class: main_author
+    output: "Ownership Boundary and Hierarchical Workflow: judgment, from the owner's quoted words passed as owner-answer material, whether they approve mutation; the output quotes the words and names the approved behavior and files; when the words are ambiguous it re-asks the owner; approval is never implied. Neon's judgment is input only: Root applies a fix locally or tells the Parent mutation is approved (so it may dispatch the debug-fix-worker) only when the owner's quoted words themselves meet the skill's approval boundary (ROOT-03A)"
+    step: mutation-authority-judgment
+    references:
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: relay-authority-to-parent
+    class: hands_on
+    output: "Hierarchical Workflow: resume the Parent with the mutation-authority answer"
+  - id: local-choose-test-layer
+    class: main_author
+    output: "Workflow 4: choice of the reproduction test layer"
+    step: choose-test-layer
+    references:
+      - .claude/skills/systematic-debugging/references/test-layer-selection.md
+  - id: local-fix-design
+    class: main_author
+    output: "Workflow 4: root-cause fix design draft naming the proposed behavior and files"
+    step: fix-design
+    references:
+      - .claude/skills/systematic-debugging/defense-in-depth.md
+      - .claude/skills/systematic-debugging/condition-based-waiting.md
+  - id: invoke-tdd-workflow
+    class: hands_on
+    output: "Workflow: invoke inner skill tdd-workflow when an automated failing test can prove the behavior"
+  - id: local-implement-fix
+    class: hands_on
+    output: "Workflow 4: write the failing reproduction, apply the fix, rerun focused and broader verification"
+  - id: local-verification-judgment
+    class: main_author
+    output: "Workflow 4: judgment whether the reruns prove the fix or the flow returns to investigation"
+    step: verification-judgment
+    references: []
+  - id: local-debug-report
+    class: main_author
+    output: "Output: local debug report"
+    step: local-debug-report
+    references:
+      - .claude/skills/systematic-debugging/references/debug-report-template.md
+  - id: record-supporting-material
+    class: hands_on
+    output: "Output: optional local debugging/<debug-id>/ supporting material"
+  - id: progress-update
+    class: main_author
+    output: "Ownership Boundary: milestone progress update text (and hourly report when debugging runs over an hour)"
+    step: progress-update
+    references:
+      - docs/rules/reporting.md
+  - id: parent-read-contract
+    class: hands_on
+    output: "debug-parent-orchestrator.md: read SYSTEMATIC_DEBUGGING_HIERARCHY_V1, phase gates and the handoff packet"
+  - id: parent-confirm-route
+    class: main_author
+    output: "Hierarchical route entry: the actor's first Neon conversation confirms or reclassifies the route Root chose"
+    step: parent-confirm-route
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: parent-hypothesis-space
+    class: main_author
+    output: "Stage 1: task-local hypothesis space"
+    step: parent-hypothesis-space
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: parent-fanout-plan
+    class: main_author
+    output: "Stage 1: smallest useful fan-out (lenses per debug-explorer, lenses covered directly, DebugMCP session owner)"
+    step: parent-fanout-plan
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: parent-spawn-explorers
+    class: helper
+    output: "Stage 1: brief and run debug-explorer children and receive their lens reports"
+  - id: parent-direct-investigation
+    class: hands_on
+    output: "Stage 1: run the reads and commands for lenses the Parent covers directly"
+  - id: parent-runtime-debugger
+    class: hands_on
+    output: "debug-parent-orchestrator.md: designated DebugMCP session observes read-only and is cleaned up on every exit"
+  - id: parent-expand-or-retry
+    class: main_author
+    output: "Stage 1: expansion or retry decision naming the unresolved question, decisive evidence and stopping bound, or the stop decision"
+    step: parent-expand-or-retry
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: parent-revalidate-evidence
+    class: hands_on
+    output: "Stage 2: rerun or reread the material source and runtime evidence behind every surviving claim"
+  - id: parent-synthesis
+    class: main_author
+    output: "Stage 2: evidence synthesis (agreement, complement, conflict, unsupported) into one causal chain"
+    step: parent-synthesis
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+      - .claude/skills/systematic-debugging/root-cause-tracing.md
+  - id: parent-causal-review
+    class: helper
+    output: "Stage 3: brief and run debug-causal-synthesis-reviewer and receive its verdict"
+  - id: parent-resolve-objections
+    class: main_author
+    output: "Stage 3: resolution of each material reviewer objection (new evidence request or re-review)"
+    step: parent-resolve-objections
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+  - id: parent-root-cause-gate
+    class: main_author
+    output: "Stage 4: Parent-owned Root Cause Claim Gate verdict (passed or blocked reason) and, when passed, the proposed fix behavior and files that the mutation-authority request names"
+    step: parent-root-cause-gate
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/phase-gates.md
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+  - id: parent-request-mutation-authority
+    class: hands_on
+    output: "Stage 5: ask the Session Root whether the user approved mutation and for which behavior and files"
+  - id: parent-spawn-fix-worker
+    class: helper
+    output: "Stage 6: brief and run one debug-fix-worker and receive its fix record"
+  - id: parent-spawn-verifier
+    class: helper
+    output: "Stage 7: brief and run a debug-verifier different from the fixer and receive PASS, FAIL or INCONCLUSIVE"
+  - id: parent-terminal-judgment
+    class: main_author
+    output: "Stage 7 and terminalization: judgment of the terminal status from the fix record and verifier verdict"
+    step: parent-terminal-judgment
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+  - id: parent-return-packet
+    class: main_author
+    output: "Stage 8: return packet with every required field for the terminal outcome"
+    step: parent-return-packet
+    references:
+      - .claude/agents/debug-parent-orchestrator.md
+      - .claude/skills/systematic-debugging/references/debug-report-template.md
+      - .claude/skills/systematic-debugging/references/orchestration-contract.toml
+  - id: final-response
+    class: main_author
+    output: "Output: translation of the Parent return packet (or local report) into the user-facing final response"
+    step: final-response
+    references:
+      - .claude/skills/systematic-debugging/references/debug-report-template.md

@@ -1,0 +1,151 @@
+# Neon mode settings (requirement 038 AC-007): the one place for the values Neon mode uses. Changing a value here
+# changes behaviour without editing the 14 skill texts. The block records are NOT kept here: they live in the
+# machine-wide store under `state_dir` (AC-006).
+# A test or a one-off run can point NEON_MODE_CONFIG at another YAML file; its top-level keys replace these.
+
+# neon | claude. First value neon (AC-007). Changing it to claude needs the owner's approval.
+default_mode: neon
+# The main author's model. The effort is the end of the name (high); check_agy_model compares both.
+model: gemini-4-neon-high
+agy_executable: agy
+
+# Native skill stages use one fresh call with no retry. Other skills use model above.
+# Stages named review-* use review_models[skill]; stages named consult-* (an approved cross-review) use
+# consult_model. external-review is the agy reviewer run beside Codex/Claude external review (verification.md ROOT-18V).
+companion:
+  review_models:
+    requirement-clarifier: gemini-4-neon-xhigh
+    external-review: gemini-4-neon-xhigh
+  consult_model: gemini-4-neon-xhigh
+  # How the companion's finished stream is read (the gate hook and the sandbox already decide each tool call while it
+  # runs). agy reports an internal specialist call as step_type "subagent" (tool_name invoke_subagent) and a long
+  # run's context save as step_type "checkpoint" with no tool (both seen 2026-12-11, a 7-minute consult whose finished
+  # answer was thrown away as tool use). tool_step_types maps such a step type to the tool names it may carry: the
+  # step counts like a "tool" step only with one of these names, and the name must also be one of the companion's
+  # allowed tools. extra_clean_step_types are added to clean_step_types for the companion only.
+  tool_step_types:
+    subagent: [invoke_subagent]
+  extra_clean_step_types: [checkpoint]
+  # The gate hook refuses these tool names and every name starting with a listed prefix; any other agy tool passes
+  # (owner 2026-12-11: an allow list threw away finished consults over agy's own task-list tool). The sandbox blocks
+  # writes outside scratch, secrets and loopback whatever the hook decides.
+  denied_tools: [write_to_file, write_file, replace_file_content, multi_replace_file_content, call_mcp_tool,
+                 browser_subagent]
+  denied_tool_prefixes: [mcp_]
+  timeout_seconds: 1800
+  cleanup_seconds: 15
+
+# Provisional time limit for one agy attempt: 531 s (the longest agy call measured at setup) x 3,
+# rounded up (plan section 1, AC-006). The first operating value is set from the accepted S1-S4 runs.
+timeout_seconds: 1600
+
+# How long a lasting failure (usage limit, sign-in failure, missing model) blocks Neon for every later run on this
+# machine. 4 hours: long enough that a usage limit is not hit again by the next run of the same session, short enough
+# that a block found in the morning ends the same working day. Never past the end of that KST day (AC-006); a longer
+# block needs the owner.
+block_seconds: 14400
+
+# Before a block is honoured, ask agy itself how much quota is left (`agy usage --json`, no model call, about 4 s).
+# The block record does not say which account hit the limit, so a new sign-in or a reset 5-hour window would
+# otherwise stay blocked to the end of block_seconds (owner 2026-12-04: signed in with another account, still
+# refused for 4 hours). Only blocks with a reason listed here are rechecked; when agy does not answer, or less than
+# min_remaining_fraction is left in any bucket of the model group, the block stands. enabled: false = the old
+# behaviour (every block runs to its end).
+block_recheck:
+  enabled: true
+  reasons: ["사용량 한도"]
+  group_prefix: "Gemini"
+  min_remaining_fraction: 0.05
+  timeout_seconds: 20
+
+# Run records, the block store, throwaway HOMEs. Machine-wide, independent of worktree and session (AC-006).
+state_dir: ~/.local/state/neon-mode
+
+# Where make_plain_home links the sign-in (Library/Keychains) from. null = the real home folder.
+login_home: null
+
+# An open run that holds no lock and has not changed for this long is swept by `start` and `session-summary`:
+# marked abandoned, its HOME removed. A day, so a run waiting on the owner keeps its conversation.
+stale_run_seconds: 86400
+
+# `neon wait`: how often a running call is looked at, and the longest --max-seconds allowed (a foreground Bash call
+# is capped at 600 s).
+wait_poll_seconds: 5
+wait_max_seconds: 590
+
+# AC-002 (가): agy cuts a wrapped message at this size (010 G9); a message is refused before the call when it is over
+# first_message_max_bytes (192,000 - 1,024).
+truncation_bytes: 192000
+first_message_max_bytes: 190976
+
+# The steps files (steps/<skill>.yaml), relative to this skill folder.
+steps_dir: steps
+
+# Stream step types that are not tool use. user_input, agent_response and system_message were seen on agy 1.5.16
+# (tests/fixtures/m2-*, m3-*); unknown in other observed runs. error_message is agy reporting its
+# own failure.
+clean_step_types: [user_input, agent_response, system_message, unknown]
+error_step_types: [error_message]
+
+# The only tools a Neon step may use (AC-004 (a)): reading. read_file was seen in plan mode (m3-plan-read); the other
+# names are agy's read-only tools from its init.tools list (m2). Any other tool step, or any denied action, is an
+# AC-004 violation.
+allowed_read_tools: [read_file, view_file, list_dir, grep_search, find_by_name]
+
+# The permission mode agy's init event must show for the argv in use (agyexec.build_argv). request-review on every
+# measured run, agy 1.5.17 (tests/fixtures/m7-*, 2026-11-25). Another mode, any expanded slash command, or a reply
+# whose stream shows no mode is an AC-004 violation. The mode alone does not tell plan from no plan (the argv without
+# --mode plan showed request-review too and wrote the file): the argument check keeps --mode plan.
+expected_permission_mode: request-review
+
+# Lasting failures (AC-006). The usage limit is read by agy_model.quota_failure (real wording, m6). The missing
+# model wording is real (m4). Sign-in failure wording was never observed (m6: 미관측); these marks are guesses, replace
+# them when a real sample appears.
+model_missing_marks: ["is not recognized as a known model"]
+auth_marks: ["UNAUTHENTICATED", "code 401", "not logged in", "please log in", "login required"]
+
+# The last line every Neon reply ends with (the form check, AC-006 꼴 오류).
+reply_end_kinds: [result, question, request]
+
+# AC-010: the kinds of "Root 추가" a source table may name, and the material kinds `call` accepts.
+root_source_kinds: [format, sendback, claude-only]
+material_kinds: [skill-ref, owner-answer, root-decision, observation, review-finding, repo-path]
+
+# AC-001 hierarchical route: Root makes no Neon call on the skill's pre-dispatch row (`row`); the hierarchical actor's
+# first Neon conversation confirms or reclassifies it in `confirmed_by`. `finish` and `audit` accept a Neon-mode run
+# whose `row` has no Neon call only when the skill's actor (audit.actors) has a Neon call on `confirmed_by` in that run
+# (or in an inner run of the same skill started with --parent). A local run gets no such waiver. Step names are the
+# rows of steps/<skill>.yaml.
+pre_dispatch_rows:
+  systematic-debugging: {row: route-tier, confirmed_by: parent-confirm-route}
+  performance-engineering: {row: classify-tier, confirmed_by: search-root-confirm-tier}
+
+# AC-009 audit.
+audit:
+  claude_projects_dir: ~/.claude/projects
+  target_skills: [requirement-clarifier, grill-me, problem-solution-fit, solution-refiner, architecture, system-design,
+                  ai-agent-system-design, brainstorm, root-cause-solution, scenario-brake,
+                  requirement-stress-questioner, performance-engineering, systematic-debugging, external-review]
+  # hierarchical actor (subagent agentType) -> the skill whose run it works in
+  actors:
+    debug-parent-orchestrator: systematic-debugging
+    performance-root: performance-engineering
+  # the fixed exclusion list: running one of these after a read excludes the read (AC-009)
+  management_skills: [reflect, skill-review, skill-creator, skill-optimizer, context-sync]
+
+# AC-004 (b) the writers that run alongside (S1-S6 --verify-snapshot). Version v0: the programs' paths only. U5 fixes
+# v1 with each scenario's worktree, session id, runs/<id> and test byproducts BEFORE the runs, and never widens it
+# after seeing a result (ROOT-18C-1).
+snapshot:
+  writers_version: v0
+  roots: ["."]
+  skip_dirs: [".git/objects", "node_modules", ".venv"]
+  writers: []
+  # A command printing the NUMBER of agent-memory rows written under a conversation id ("{conversation_id}"), as one
+  # integer (0 included), run in this skill folder. scripts/am-rows reads (read only) four columns:
+  # decision_records.writer_session_key and the session_key of evidence, deliveries and session_loads. Columns that name
+  # the session a row is about (source_session_key, analysis_candidates, l0_*) are not read, and `am write`-type rows
+  # keep no writer session: seen only when their evidence names the conversation (neon_mode/amrows.py).
+  # null: am rows are not measured and the snapshot verdict is 미측정, never pass. A command that fails, prints nothing
+  # or prints anything else makes the verdict 오류, never "0 writes".
+  am_rows_command: "scripts/am-rows {conversation_id}"

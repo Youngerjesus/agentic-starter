@@ -1,0 +1,22 @@
+description: Candidate-only structural checks for architecture/system-design/consultation ports; no model execution
+prompts:
+  - '{{check}}'
+providers:
+  - file://static_provider.js
+defaultTest:
+  assert:
+    - type: javascript
+      value: JSON.parse(output).passed === true && JSON.parse(output).documents === 6
+tests:
+  - description: Six native skill frontmatters
+    metadata: {suite: targeted}
+    vars: {check: frontmatter}
+  - description: Direct Markdown references resolve
+    metadata: {suite: targeted}
+    vars: {check: links}
+  - description: Both roots have identical instructions except native Root name
+    metadata: {suite: targeted}
+    vars: {check: port-parity}
+  - description: Both roots share identical standalone CLI runbook
+    metadata: {suite: targeted}
+    vars: {check: runbook-parity}

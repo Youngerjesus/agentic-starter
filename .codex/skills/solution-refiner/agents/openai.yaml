@@ -1,0 +1,4 @@
+interface:
+  display_name: "Solution Refiner"
+  short_description: "Refine the selected idea before design clarification"
+  default_prompt: "Use $solution-refiner to make my selected idea more precise and robust within its preserved goal, then surface the decisions to clarify next."

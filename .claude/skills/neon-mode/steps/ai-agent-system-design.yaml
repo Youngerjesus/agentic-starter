@@ -1,0 +1,150 @@
+# Section classification and step table for ai-agent-system-design (038 AC-001).
+# not-a-step: # AI 에이전트 시스템 설계 — title and purpose paragraph (design vs review meaning, default read-only); the design/review choice is made in row purpose-and-boundary.
+# not-a-step: 범위와 권한, bullet 3 (roles are responsibility boundaries, not forced agents) — constraint that shapes the rows below; bullet 2 is rows execution-handoff and save-artifact.
+# not-a-step: 조건별 읽기, the closing paragraph about the provided originals and the checksum manifest — status note; no act.
+# not-a-step: 출력 — the answer shape that row synthesis-and-answer writes into (판정과 경계, 관측과 복구 대응 표, 책임과 운영 구조, 평가와 개선 증거, 대안과 인계); no separate act.
+# not-a-step: Anti-Patterns — prohibitions that shape the rows below; no act.
+skill: ai-agent-system-design
+final_steps: [synthesis-and-answer, route-choice]  # route-choice: ends the run when another skill owns the question
+sources:
+  - .claude/skills/ai-agent-system-design/SKILL.md
+sections:
+  - id: read-direct-sources
+    class: hands_on
+    output: "범위와 권한 bullet 1: read direct sources, accepted requirements, User Intent.md and product contracts, and pass them as repo-path material"
+  - id: facts-and-conflicts
+    class: main_author
+    output: "범위와 권한 bullet 1: judgment separating assumptions from confirmed facts and naming contract conflicts"
+    step: facts-and-conflicts
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: route-choice
+    class: main_author
+    output: "범위와 권한 bullet 4: routing judgment whether this skill integrates the design or a portion goes to the dynamics workflow, system-design, architecture, data-system-designer/-reviewer, problem-solution-fit or requirement-clarifier"
+    step: route-choice
+    references:
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: choose-conditional-materials
+    class: main_author
+    output: "조건별 읽기 table: judgment which conditional originals apply (Treasure Hunter/Builder, OAC, meta, Meadows, agent-memory sections) and which sections Root must attach"
+    step: choose-conditional-materials
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: attach-conditional-materials
+    class: hands_on
+    output: "조건별 읽기: read the chosen conditional originals and sections (and run the agent-memory read-only searches Neon asks for) and pass them to later calls as skill-ref or observation material"
+  - id: dynamics-deep-dive
+    class: main_author
+    output: "동학 심화와 도구 paragraph: dynamics analysis (feedback, stocks/flows, delays, goal alignment, six traps, resilience, self-organization, leverage points) with the Meadows 8 lenses and deep-dive output, plus the formal dynamics model JSON for systems_audit (`audit <model.json>`), when built"
+    step: dynamics-deep-dive
+    references:
+      - .claude/skills/ai-agent-system-design/references/meadows-framework.md
+      - .claude/skills/ai-agent-system-design/references/systems-thinking-workflow.md
+  - id: independent-review-choice
+    class: main_author
+    output: "동학 심화와 도구 bullet 1: judgment whether independent thinking-in-systems-architect / -reviewer roles or design-and-review are needed and allowed, and what to brief them on"
+    step: independent-review-choice
+    references:
+      - .claude/skills/ai-agent-system-design/references/systems-thinking-workflow.md
+  - id: thinking-in-systems-helpers
+    class: helper
+    output: "동학 심화와 도구 bullet 1: spawn thinking-in-systems-architect and/or thinking-in-systems-reviewer with the brief and receive their results"
+  - id: tri-model-brief
+    class: main_author
+    output: "동학 심화와 도구 bullet 2 (tri-model runbook sections 1-2): on an explicit advanced-thinking/3-model request, the preflight identity plan for the three provider families and the one blind, unbiased systems-thinking brief (1..12,000 characters, standardized brief structure) sent identically to Codex, Claude and Gemini"
+    step: tri-model-brief
+    references:
+      - .claude/skills/ai-agent-system-design/references/tri-model-consultation.md
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: tri-model-run
+    class: hands_on
+    output: "동학 심화와 도구 bullet 2: CLI calls and captures only — run model discovery, send the tri-model-brief text through codex exec, claude -p and agy, capture stdout, record failures honestly; the runbook (tri-model-consultation.md:17) allows an external Claude participant (claude -p) when Root is Codex or 3 external runs are requested; Neon mode extends this so Root writes no participant view (AC-001): the Claude participant always runs as that external claude -p call, recorded in the participant table's identity/access column"
+  - id: tri-model-synthesis
+    class: main_author
+    output: "동학 심화와 도구 bullet 2 (tri-model runbook section 3): dialectical synthesis of the three outputs without majority voting — cross-model dynamics comparison, system trap triangulation, leverage point arbitration, the required Tri-Model Synthesis Table, convergent insights, divergent views with arbitration and the integrated verdict"
+    step: tri-model-synthesis
+    references:
+      - .claude/skills/ai-agent-system-design/references/tri-model-consultation.md
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: systems-audit-run
+    class: hands_on
+    output: "동학 심화와 도구 bullet 3: write Neon's model/participants/manifest JSON to files and run scripts/systems_audit.py audit, tri-preflight or verify-tri-run"
+  - id: purpose-and-boundary
+    class: main_author
+    output: "Workflow 1: design vs review choice, final result, global and local goals, required conditions and metrics, non-goals, authority and budget, production/selection-or-not judgment and the simpler existing alternative"
+    step: purpose-and-boundary
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: owner-question-relay
+    class: owner_dialogue
+    output: "Relay Neon's open questions (missing goal, authority or budget facts) to the owner in plain Korean and pass the answers back unchanged"
+  - id: responsibility-and-information
+    class: main_author
+    output: "Workflow 2: each action assigned to code/model/human/mixed with reasons, I/O, tools, trust boundaries, context and evidence flow, role composition per purpose and the ADAS search choice"
+    step: responsibility-and-information
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: state-and-dynamics
+    class: main_author
+    output: "Workflow 3: normal path and main failure/re-entry paths with stocks, inflows/outflows, queues, feedback and delays, bottlenecks and where each input sits"
+    step: state-and-dynamics
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/meadows-framework.md
+  - id: observation-to-recovery
+    class: main_author
+    output: "Workflow 4: per failure hypothesis the chain observation signal, detector, allowed action, recovery/stop and re-observation, with zero-result cases classified"
+    step: observation-to-recovery
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/observability-driven-verification-oac.md
+  - id: evaluation-cost-stop
+    class: main_author
+    output: "Workflow 5: acceptance criteria, independent judgment, comparison inputs, forbidden results, retry/time/cost limits and safe stop/hold/human handoff defined before results"
+    step: evaluation-cost-stop
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: operations-and-memory
+    class: main_author
+    output: "Workflow 6: start/stop/resume, permissions, versions, observation, alerts, recovery and handoff, with work storage separated from reusable memory on the existing agent-memory path (its Commands, Planned retrieval, Decision and Experiment record sections arrive as material attached by choose-conditional-materials / attach-conditional-materials, since the whole agent-memory SKILL.md is too large to be a fixed reference)"
+    step: operations-and-memory
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: improvement-and-review
+    class: main_author
+    output: "Workflow 7: execution/evaluation/meta/governance split, monitoring vs live control vs persistent improvement, and the hypothesis-limited experiment-comparison-adopt/reject-rollback design"
+    step: improvement-and-review
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/meta-agent-and-rsi.md
+  - id: execution-handoff
+    class: main_author
+    output: "범위와 권한 bullet 2: judgment that design/review approves no implementation, deploy, operation, paid call or DB write, the check of the existing approval scope, and the handoff note naming the separate execution procedure"
+    step: execution-handoff
+    references: []
+  - id: synthesis-and-answer
+    class: main_author
+    output: "Workflow 8 and 출력: final design proposal or review findings in the output order, including the observation-recovery table, synthesis of independent sub-results (agreements, conflicts, the tri-model-synthesis result when run), the six-trap check, and the 자기검토 label when no independent review was actually performed"
+    step: synthesis-and-answer
+    references:
+      - .claude/skills/ai-agent-system-design/references/agent-system-principles.md
+      - .claude/skills/ai-agent-system-design/references/framework.md
+      - .claude/skills/ai-agent-system-design/references/sources-and-policy.md
+  - id: save-artifact
+    class: hands_on
+    output: "범위와 권한 bullet 2: save the design document only when requested or allowed"

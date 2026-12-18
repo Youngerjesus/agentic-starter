@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Fail-open memory step of context loading (requirement 056 AC-010/AC-011).
+#
+#   memory-context --llm claude|codex [--timeout SECONDS] < need-spec.json
+#
+# Runs `am retrieve` on the need spec read from stdin and prints its JSON (the context package) when it
+# succeeds. On ANY problem (no agent-memory install or venv, DB down, CLI error, bad need spec, timeout) it
+# prints {"ok": false, "memory": "unavailable", "reason": ...} instead. It always exits 0, so normal context
+# loading goes on unchanged. The am error text is not printed (am redacts it; the reason here is a code).
+# Off by default: unless `[retrieval] context_loader = true` is in $AGENT_MEMORY_HOME/config.toml (default
+# ~/.agent-memory), it prints {"ok": false, "memory": "off", "reason": "switched_off"} and exits 0 at once.
+# AM_BIN overrides the am path (tests).
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AM="${AM_BIN:-$HERE/../../agent-memory/scripts/am}"
+LLM=""
+# 100 s: below the 120 s default Bash tool timeout of the calling agent (incl. the 5 s SIGKILL grace), so a
+# slow retrieval ends as {"ok": false, "reason": "timeout"}, not as a tool timeout.
+TIMEOUT="${MEMORY_CONTEXT_TIMEOUT:-100}"
+while (( $# )); do
+  case "$1" in
+    --llm) LLM="${2:-}"; shift 2 ;;
+    --timeout) TIMEOUT="${2:-}"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+
+unavailable() {
+  printf '{"ok": false, "memory": "unavailable", "reason": "%s", "note": "memory retrieval failed open; continue normal context loading"}\n' "$1"
+  exit 0
+}
+
+# Switch (plan C25 item 5): `[retrieval] context_loader = true` in the agent-memory config.toml turns this step on.
+# Off (no config, no such table or key, false, or any other value) -> exit 0 at once, no am, no DB, no model call.
+CONFIG="${AGENT_MEMORY_HOME:-$HOME/.agent-memory}/config.toml"
+switch="$(awk '
+  /^[[:space:]]*\[/ { t = $0; sub(/#.*/, "", t); gsub(/[][[:space:]]/, "", t); in_retrieval = (t == "retrieval"); next }
+  in_retrieval && /^[[:space:]]*context_loader[[:space:]]*=/ {
+    v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v); value = v
+  }
+  END { print value }' "$CONFIG" 2> /dev/null)"
+if [ "$switch" != "true" ]; then
+  printf '{"ok": false, "memory": "off", "reason": "switched_off", "note": "memory retrieval for context loading is switched off ([retrieval] context_loader in the agent-memory config.toml); continue normal context loading"}\n'
+  exit 0
+fi
+
+case "$LLM" in claude|codex) ;; *) unavailable "bad_arguments" ;; esac
+[[ "$TIMEOUT" =~ ^[0-9]+([.][0-9]+)?$ ]] || unavailable "bad_arguments"
+[ -x "$AM" ] || unavailable "am_missing"
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/memory-context.XXXXXX")" || unavailable "tempdir_failed"
+trap 'rm -rf "$work"' EXIT
+cat > "$work/need.json" || unavailable "stdin_unreadable"
+[ -s "$work/need.json" ] || unavailable "empty_need_spec"
+
+"$AM" retrieve --need-file "$work/need.json" --llm "$LLM" --channel context-loader --json \
+  > "$work/out.json" 2> /dev/null < /dev/null &
+pid=$!
+# Watchdog: after TIMEOUT seconds SIGTERM (am then stops its model call's process group), SIGKILL after 5 s.
+# Its sleeps run in the background under `wait`, so the SIGTERM below (am finished first) runs the trap at once:
+# the pending sleep is killed and the watchdog exits, marking nothing (no pkill scan of the process table).
+(
+  trap 'kill "$s" 2> /dev/null; exit 0' TERM
+  sleep "$TIMEOUT" & s=$!
+  wait "$s" || exit 0
+  : > "$work/timed_out"; kill -TERM "$pid"
+  sleep 5 & s=$!
+  wait "$s" && kill -KILL "$pid"
+) > /dev/null 2>&1 &
+watchdog=$!
+wait "$pid"
+code=$?
+kill "$watchdog" 2> /dev/null
+[ -e "$work/timed_out" ] && unavailable "timeout"
+(( code == 0 )) || unavailable "am_exit_$code"
+[ -s "$work/out.json" ] || unavailable "empty_output"
+tail -n 1 "$work/out.json"

@@ -1,0 +1,74 @@
+# Section classification and step table for problem-solution-fit (requirement 038, AC-001).
+# Every act Root (the Parent) performs in .claude/skills/problem-solution-fit/SKILL.md is one row below.
+# not-a-step: # Problem–Solution Fit (intro paragraph) — purpose; no act.
+# not-a-step: ## Scope And Routing — description of neighbouring skills and the read-only boundary; no act.
+# not-a-step: ## Operating Rules — constraints on every output; its read acts (User Intent.md, local facts, allowed external lookups) are row ground-read, its conflict report is in ground-common-input.
+# not-a-step: ## Workflow — container heading for steps 1-6; each is classified below.
+# not-a-step: ## Anti-Patterns — list of forbidden outputs; no act.
+skill: problem-solution-fit
+final_steps: [user-facing-output]
+sources:
+  - .claude/skills/problem-solution-fit/SKILL.md
+sections:
+  - id: ground-read
+    class: hands_on
+    output: '1. Ground Without Choosing A Verdict / Operating Rules — read the owner''s text, User Intent.md, related docs and code, and do allowed external lookups with sources'
+  - id: ground-common-input
+    class: main_author
+    output: '1. Ground — common input (goal, confirmed facts, hard constraints, assumptions and a separately held proposal), common comparison criteria, goal and metric hypotheses, and any User Intent conflict report'
+    step: ground-common-input
+    references: []
+  - id: goal-question
+    class: main_author
+    output: '1. Ground — the goal question ("누가 어떤 상황에서 무엇을 더 잘할 수 있나요?") and failure-case follow-up questions for the owner'
+    step: goal-question
+    references: []
+  - id: relay-questions
+    class: owner_dialogue
+    output: '1 / 6 — relay Neon''s goal questions and decision choices to the owner in plain Korean unchanged and pass answers back to the same conversation'
+  - id: team-selection
+    class: main_author
+    output: 'Roles And Proportional Use — choice of 0 / challenger side(s) / fresh proposal-blind exploration pair / synthesis reviewer with the stated question, roles, count and reason, and the mid-run team resize decision (add only when new evidence, a conflict or a cross-boundary dependency would change the conclusion; skip unstarted unneeded calls when scope narrows; never re-run a resolved lens or drop a contracted independent role)'
+    step: team-selection
+    references: []
+  - id: challenger
+    class: helper
+    output: '2. Analyze — run the ordinary challenger on raw input when appropriate, or use two fresh host helpers for causal exploration and external precedent search with neutral facts, constraints and no proposal or answer from the other helper; receive results and limit retries as decided in parent-lens-analysis'
+  - id: parent-lens-analysis
+    class: main_author
+    output: '2. Analyze — Parent analysis of the lenses not delegated (goal and metrics, problem value, hidden assumptions, competing paths, value and cost), updated when new facts arrive, plus the decision whether a failed challenger gets a limited retry (only when useful) and the disclosure of missing analysis, unavailable or failed search and independence limits'
+    step: parent-lens-analysis
+    references: []
+  - id: outcome-metric-candidates
+    class: main_author
+    output: '3. Define Outcome Metric Candidates — metric candidates with causal link, definition, baseline or unknown, source, threshold reason, gate-candidate vs diagnostic, gaming and balance metrics, uncertainty'
+    step: outcome-metric-candidates
+    references: []
+  - id: fit-comparison
+    class: main_author
+    output: '4. Compare Fit, Assumptions, And Competing Paths — after both explorations resolve when applicable, compare original, improved original, different mechanism and baseline; check causal fit, disqualifiers, assumptions, old and new risks, value and costs including switching'
+    step: fit-comparison
+    references: []
+  - id: parent-synthesis
+    class: main_author
+    output: '5. Parent Synthesizes — synthesis of challenger outputs and Parent analysis by reasons and evidence strength, with the strongest counterargument kept'
+    step: parent-synthesis
+    references: []
+  - id: synthesis-reviewer
+    class: helper
+    output: '5. Independent Review — spawn problem-solution-fit-synthesis-reviewer with the full proposal, facts, criteria, actual phase inputs and outputs or gaps, precedent evidence and the Parent draft and receive its review'
+  - id: review-revision
+    class: main_author
+    output: '5. Independent Review — revision or explained dissent from the review and the decision to send changes back to the same reviewer'
+    step: review-revision
+    references: []
+  - id: recommend-decision
+    class: main_author
+    output: '6. Recommend A Decision And Hand Off — one recommendation (proceed-to-refine / pivot / investigate / do-not-pursue) with reasons, one feasible improvement or a decisive check and choices by outcome, and what the next skill should handle'
+    step: recommend-decision
+    references: []
+  - id: user-facing-output
+    class: main_author
+    output: 'User-Facing Output — single plain-Korean synthesis (sections 1-8) and disclosure of exploration or search limits and roles actually used or "독립 종합 검토 없음", marking a consequential decision''s or requested independent synthesis review that could not run as incomplete (never passed by Parent self-review)'
+    step: user-facing-output
+    references: []

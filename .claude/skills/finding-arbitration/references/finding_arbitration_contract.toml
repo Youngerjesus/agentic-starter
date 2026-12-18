@@ -1,0 +1,75 @@
+schema_version = "finding-arbitration-v1"
+
+validity = [
+  "substantiated",
+  "plausible_unproven",
+  "contradicted",
+  "duplicate",
+  "non_actionable",
+]
+scope = ["in_scope", "ambiguous", "out_of_scope"]
+severity = ["critical", "warning", "info"]
+disposition = [
+  "FIX",
+  "COLLECT_EVIDENCE",
+  "DEFER",
+  "REJECT_FALSE_POSITIVE",
+  "REJECT_OUT_OF_SCOPE",
+  "ESCALATE_TO_USER",
+]
+overall_status = [
+  "CLEAR",
+  "ACTION_REQUIRED",
+  "EVIDENCE_REQUIRED",
+  "USER_DECISION_REQUIRED",
+  "BLOCKED_INVALID",
+]
+
+[trigger]
+severity = "critical"
+main_proposed_actions = ["reject", "defer"]
+boolean_reasons = [
+  "proposes_new_component",
+  "changes_threat_model",
+  "changes_product_scope",
+  "reviewer_conflict",
+  "repeated_without_independent_evidence",
+  "repair_chain_new_finding",
+  "reappeared_after_rejection",
+]
+
+[stages.requirement]
+role = "requirement-finding-arbiter"
+owner = "requirement-clarifier"
+gate = "requirement-finding-arbitration"
+artifact_path = "requirements/<requirement-id>/reviews/requirement-finding-arbitration.json"
+fallback_action = "structured_blocked"
+clean_path = "skip"
+result_authority = "advisory_evidence"
+
+[stages.implementation]
+role = "implementation-finding-arbiter"
+owner = "parent-or-task-orchestrator"
+gate = "implementation-finding-arbitration"
+artifact_path = "requirements/<requirement-id>/reviews/implementation-finding-arbitration.json"
+fallback_action = "structured_blocked"
+clean_path = "skip"
+result_authority = "advisory_evidence"
+
+[integrations.requirement_clarifier]
+skill_path = ".claude/skills/requirement-clarifier/SKILL.md"
+stage = "requirement"
+role = "requirement-finding-arbiter"
+boundary = "before_review_finding_mutates_requirement"
+
+[integrations.authorized_review_caller]
+skill_path = ".claude/skills/finding-arbitration/SKILL.md"
+stage = "implementation"
+role = "implementation-finding-arbiter"
+boundary = "after_reviewer_returns_finding_and_before_authorized_mutation"
+
+[integrations.finding_arbitration]
+skill_path = ".claude/skills/finding-arbitration/SKILL.md"
+stage = "all"
+role = "stage_specific"
+boundary = "canonical_arbitration_protocol"

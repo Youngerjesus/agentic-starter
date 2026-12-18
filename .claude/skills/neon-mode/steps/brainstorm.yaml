@@ -1,0 +1,48 @@
+# Section classification and step table for brainstorm (038 AC-001).
+# not-a-step: # Brainstorm — title, purpose and provenance paragraphs; no act.
+# not-a-step: Scope And Routing, the flow line and the per-skill ownership bullets and the read-only sentence — description and constraints; the routing act is row route-check.
+# not-a-step: Thinking-Partner Behavior — behavior constraints that shape rows diverge, provoke and converge-lightly; its asking act is in those rows and relayed by row owner-question-relay.
+# not-a-step: Anti-Patterns — traps that row provoke names; no separate act.
+skill: brainstorm
+final_steps: [capture, route-check]  # route-check: ends the run when another skill fits
+sources:
+  - .claude/skills/brainstorm/SKILL.md
+sections:
+  - id: route-check
+    class: main_author
+    output: "Scope And Routing: routing judgment (one concrete solution to judge goes to problem-solution-fit; one idea plus a request for alternatives runs Solution Ideation here; product-strategy, idea-review or marketing when they own the question)"
+    step: route-check
+    references: []
+  - id: frame-read
+    class: hands_on
+    output: "Workflow 1 Frame: read VISION.md and any requirement or note the user points to, and pass them as repo-path material"
+  - id: frame
+    class: main_author
+    output: "Workflow 1 Frame: mode choice (Problem Exploration, Solution Ideation, Strategy Exploration), known facts, constraints, useful session outcome, VISION.md anti-goal boundaries, and at most one framing question"
+    step: frame
+    references: []
+  - id: owner-question-relay
+    class: owner_dialogue
+    output: "Relay Neon's framing question and its thinking-partner challenges and next questions to the owner in plain Korean and pass the answers back unchanged"
+  - id: diverge
+    class: main_author
+    output: "Workflow 2 Diverge: problem exploration notes, at least 5-7 distinct solution directions (incl. an inverse and a subtraction option) or strategic moves, using a framework technique only when it helps"
+    step: diverge
+    references:
+      - .claude/skills/brainstorm/references/frameworks.md
+  - id: provoke
+    class: main_author
+    output: "Workflow 3 Provoke: strongest argument against each promising idea, who would hate it, a 10x version, the opposite case, and named traps"
+    step: provoke
+    references:
+      - .claude/skills/brainstorm/references/frameworks.md
+  - id: converge-lightly
+    class: main_author
+    output: "Workflow 4 Converge Lightly: themes and a top 2-3 shortlist with the biggest unknown and cheapest check per idea"
+    step: converge-lightly
+    references: []
+  - id: capture
+    class: main_author
+    output: "Workflow 5 Capture: the chat write-up (frame, shortlist, ideas set aside, research questions, suggested next step usually problem-solution-fit) with the main-author line"
+    step: capture
+    references: []

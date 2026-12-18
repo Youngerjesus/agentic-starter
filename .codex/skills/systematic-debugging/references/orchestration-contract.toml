@@ -1,0 +1,430 @@
+contract_version = 1
+contract_id = "SYSTEMATIC_DEBUGGING_HIERARCHY_V1"
+
+[topology]
+session_root_role = "codex-session-root"
+parent_role = "debug-parent-orchestrator"
+complex_parent_count = 1
+required_max_depth = 2
+delegated_evidence_authority = "input-only"
+parent_must_revalidate_material_evidence = true
+user_communication_owner = "codex-session-root"
+mutation_authority_interpreter = "codex-session-root"
+progress_update_policy = "milestone-or-meaningful-status"
+
+[routing.trivial]
+hierarchical = false
+entry_role = "codex-session-root"
+
+[routing.standard]
+hierarchical = false
+entry_role = "codex-session-root"
+
+[routing.complex]
+hierarchical = true
+entry_role = "debug-parent-orchestrator"
+
+[routing.architecture_brake]
+hierarchical = true
+entry_role = "debug-parent-orchestrator"
+
+[routing.explicit_multi_agent]
+hierarchical = true
+entry_role = "debug-parent-orchestrator"
+
+# Investigation role availability is not a launch checklist. Count guidance and
+# examples live in phase-gates.md; this policy adds no mandatory team size.
+[investigation_scaling]
+selection_basis = ["unresolved-hypotheses", "independent-boundaries", "risk", "evidence-gaps", "coordination-cost"]
+child_roles_policy = "eligible-not-required"
+coverage_owner = "debug-parent-orchestrator"
+coverage_policy = "all-causal-gate-lenses-via-parent-or-selected-children"
+expansion_policy = "named-unresolved-question-with-finite-task-sized-bound"
+reuse_policy = "reuse-relevant-child-before-adding-another"
+stop_policy = "resolved-or-no-new-evidence-or-bound-exhausted"
+
+[roles.debug-parent-orchestrator]
+kind = "orchestrator"
+filesystem = "read-only"
+spawn_policy = "sole-task-local-spawner"
+enforcement = "instruction"
+user_facing = false
+spawn_scope = "task-local-children-only"
+owns = [
+  "hypothesis-space",
+  "child-lifecycle",
+  "evidence-synthesis",
+  "causal-gate",
+  "stopping-and-retry-decisions",
+  "structured-return-packet",
+]
+
+[roles.debug-direct-cause-explorer]
+kind = "investigator"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+lens = "direct-cause"
+
+[roles.debug-deeper-cause-explorer]
+kind = "investigator"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+lens = "deeper-cause"
+
+[roles.debug-masked-failure-explorer]
+kind = "investigator"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+lens = "masked-failure"
+
+[roles.debug-path-coverage-explorer]
+kind = "investigator"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+lens = "path-coverage"
+
+[roles.debug-architecture-brake-reviewer]
+kind = "conditional-investigator"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+lens = "architecture-brake"
+
+[roles.debug-causal-synthesis-reviewer]
+kind = "reviewer"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+can_approve_implementation = false
+can_declare_final_root_cause = false
+
+[roles.debug-fix-worker]
+kind = "worker"
+filesystem = "workspace-write"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+exclusive_writer = true
+requires_passed_root_cause_gate = true
+requires_explicit_user_mutation_authority = true
+authorization_record = "mutation_authorization"
+
+[roles.debug-verifier]
+kind = "verifier"
+filesystem = "read-only"
+spawn_policy = "must-not-spawn"
+enforcement = "instruction"
+independent_from_fix_worker = true
+requires_spec_contracts = false
+verdicts = ["PASS", "FAIL", "INCONCLUSIVE"]
+fix_record = "fix_result"
+verifier_record = "verifier_result"
+handoff_invariant = "fix_verifier_handoff"
+
+[[stages]]
+id = "investigation"
+sequence = 1
+predecessor = ""
+actor = "debug-parent-orchestrator"
+parallel_children = true
+child_roles = [
+  "debug-direct-cause-explorer",
+  "debug-deeper-cause-explorer",
+  "debug-masked-failure-explorer",
+  "debug-path-coverage-explorer",
+  "debug-architecture-brake-reviewer",
+]
+requirements = [
+  { field = "reproduction_status", allowed = ["reproduced"], blocked_values = ["partial", "not_reproduced", "missing"], block_outcome = "blocked:non-reproducing" },
+  { field = "evidence_aggregate_status", allowed = ["usable"], blocked_values = ["missing", "stale", "partial", "contradictory", "unsourced", "out-of-lens"], block_outcome = "blocked:evidence-unusable" },
+]
+
+[[stages]]
+id = "parent_synthesis"
+sequence = 2
+predecessor = "investigation"
+actor = "debug-parent-orchestrator"
+parallel_children = false
+requirements = [
+  { field = "parent_revalidation_status", allowed = ["passed"], blocked_values = ["failed", "missing"], block_outcome = "blocked:unvalidated-delegated-evidence" },
+  { field = "contradiction_status", allowed = ["resolved"], blocked_values = ["unresolved", "missing"], block_outcome = "blocked:contradictory-evidence" },
+]
+
+[[stages]]
+id = "causal_review"
+sequence = 3
+predecessor = "parent_synthesis"
+actor = "debug-causal-synthesis-reviewer"
+parallel_children = false
+requirements = [
+  { field = "causal_review_verdict", allowed = ["no_material_objection"], blocked_values = ["material_objection", "inconclusive", "missing"], block_outcome = "blocked:causal-review-rejected" },
+]
+
+[[stages]]
+id = "root_cause_claim_gate"
+sequence = 4
+predecessor = "causal_review"
+actor = "debug-parent-orchestrator"
+parallel_children = false
+requirements = [
+  { field = "root_cause_gate", allowed = ["passed"], blocked_values = ["rejected", "architecture-brake", "missing"], block_outcome = "blocked:root-cause-gate" },
+]
+
+[[stages]]
+id = "mutation_authority_check"
+sequence = 5
+predecessor = "root_cause_claim_gate"
+actor = "codex-session-root"
+parallel_children = false
+requirements = [
+  { field = "mutation_authorization_validation", allowed = ["valid"], blocked_values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-field", "invalid:authorization-type", "invalid:context-type", "invalid:approval-state", "invalid:stale", "invalid:debug-id-mismatch", "invalid:gate-mismatch", "invalid:behavior-out-of-scope", "invalid:file-out-of-scope"], block_outcome = "blocked:mutation-not-authorized" },
+]
+
+[[stages]]
+id = "fix_worker"
+sequence = 6
+predecessor = "mutation_authority_check"
+actor = "debug-fix-worker"
+parallel_children = false
+requirements = [
+  { field = "fix_record_validation", allowed = ["valid-passed"], blocked_values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-evidence", "invalid:type", "invalid:status", "invalid:producer", "valid-failed", "valid-blocked"], block_outcome = "blocked:fix-failed" },
+]
+
+[[stages]]
+id = "independent_verifier"
+sequence = 7
+predecessor = "fix_worker"
+actor = "debug-verifier"
+parallel_children = false
+requirements = [
+  { field = "verifier_handoff_validation", allowed = ["valid-pass"], blocked_values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-evidence", "invalid:type", "invalid:status", "invalid:producer", "invalid:fix-not-passed", "invalid:non-independent-identities", "invalid:handoff-mismatch", "valid-fail", "valid-inconclusive"], block_outcome = "blocked:verification-failed" },
+]
+
+[[stages]]
+id = "parent_return_packet"
+sequence = 8
+predecessor = "independent_verifier"
+actor = "debug-parent-orchestrator"
+parallel_children = false
+
+[return_packet]
+owner = "debug-parent-orchestrator"
+terminal_status_field = "terminal-status"
+terminal_status_source = "terminalization.transition"
+transition_consistency = "exact-match"
+null_allowed = false
+sentinel_values = ["not-started", "not-applicable"]
+architecture_brake_not_applicable_fields = ["mutation-authority-status", "fix-result", "verifier-verdict"]
+field_kinds = { terminal-status = "terminal-status-enum", symptom = "non-empty-string", expected = "non-empty-string", reproduction-status = "non-empty-string", evidence-inventory = "list-of-nonempty-string", parent-revalidation = "stage-list-or-sentinel", hypothesis-space = "list-of-nonempty-string", causal-synthesis = "stage-list-or-sentinel", causal-review-verdict = "stage-string-or-sentinel", root-cause-gate = "stage-string-or-sentinel", mutation-authority-status = "stage-string-or-sentinel", fix-result = "stage-string-or-sentinel", verifier-verdict = "stage-string-or-sentinel", remaining-gaps = "list-of-nonempty-string" }
+stage_fields = { parent-revalidation = "parent_synthesis", causal-synthesis = "parent_synthesis", causal-review-verdict = "causal_review", root-cause-gate = "root_cause_claim_gate", mutation-authority-status = "mutation_authority_check", fix-result = "fix_worker", verifier-verdict = "independent_verifier" }
+required_fields = [
+  "terminal-status",
+  "symptom",
+  "expected",
+  "reproduction-status",
+  "evidence-inventory",
+  "parent-revalidation",
+  "hypothesis-space",
+  "causal-synthesis",
+  "causal-review-verdict",
+  "root-cause-gate",
+  "mutation-authority-status",
+  "fix-result",
+  "verifier-verdict",
+  "remaining-gaps",
+]
+
+[records.mutation_authorization]
+producer = "codex-session-root"
+consumer = "debug-fix-worker"
+required_fields = [
+  "debug_id",
+  "causal_gate_revision",
+  "causal_gate_digest",
+  "authorized_behaviors",
+  "authorized_files",
+  "approval_state",
+  "current",
+]
+non_empty_fields = [
+  "debug_id",
+  "causal_gate_digest",
+  "authorized_behaviors",
+  "authorized_files",
+]
+approval_field = "approval_state"
+approval_allowed = ["approved"]
+freshness_field = "current"
+freshness_allowed = [true]
+behavior_scope_field = "authorized_behaviors"
+file_scope_field = "authorized_files"
+bindings = [
+  { record_field = "debug_id", context_field = "debug_id", mismatch_outcome = "debug-id-mismatch" },
+  { record_field = "causal_gate_revision", context_field = "causal_gate_revision", mismatch_outcome = "gate-mismatch" },
+  { record_field = "causal_gate_digest", context_field = "causal_gate_digest", mismatch_outcome = "gate-mismatch" },
+]
+field_types = { debug_id = "non-empty-string", causal_gate_revision = "integer-not-bool", causal_gate_digest = "non-empty-string", authorized_behaviors = "list-of-nonempty-string", authorized_files = "list-of-nonempty-string", approval_state = "non-empty-string", current = "boolean" }
+context_types = { debug_id = "non-empty-string", causal_gate_revision = "integer-not-bool", causal_gate_digest = "non-empty-string", requested_behaviors = "list-of-nonempty-string", requested_files = "list-of-nonempty-string" }
+
+[records.material_evidence]
+required_fields = [
+  "evidence_id",
+  "claim",
+  "source",
+  "observation",
+  "freshness",
+  "health",
+]
+health_enum = ["usable", "stale", "partial", "contradictory", "unsourced", "out-of-lens"]
+success_health = "usable"
+freshness_enum = ["current", "stale"]
+success_freshness = "current"
+
+[records.fix_result]
+producer_field = "producer_role"
+producer_value = "debug-fix-worker"
+status_field = "result"
+status_allowed = ["passed", "failed", "blocked"]
+required_fields = [
+  "producer_role",
+  "worker_id",
+  "changed_files",
+  "red_commands",
+  "red_observations",
+  "green_commands",
+  "green_observations",
+  "focused_checks",
+  "handoff_id",
+  "result",
+]
+non_empty_fields = [
+  "worker_id",
+  "changed_files",
+  "red_commands",
+  "red_observations",
+  "green_commands",
+  "green_observations",
+  "focused_checks",
+  "handoff_id",
+]
+field_types = { producer_role = "non-empty-string", worker_id = "non-empty-string", changed_files = "list-of-nonempty-string", red_commands = "list-of-nonempty-string", red_observations = "list-of-nonempty-string", green_commands = "list-of-nonempty-string", green_observations = "list-of-nonempty-string", focused_checks = "list-of-nonempty-string", handoff_id = "non-empty-string", result = "non-empty-string" }
+
+[records.verifier_result]
+producer_field = "producer_role"
+producer_value = "debug-verifier"
+status_field = "verdict"
+status_allowed = ["PASS", "FAIL", "INCONCLUSIVE"]
+required_fields = [
+  "producer_role",
+  "verifier_id",
+  "consumed_handoff_id",
+  "verdict",
+  "commands",
+  "observations",
+  "path_coverage",
+]
+non_empty_fields = [
+  "verifier_id",
+  "consumed_handoff_id",
+  "commands",
+  "observations",
+  "path_coverage",
+]
+field_types = { producer_role = "non-empty-string", verifier_id = "non-empty-string", consumed_handoff_id = "non-empty-string", verdict = "non-empty-string", commands = "list-of-nonempty-string", observations = "list-of-nonempty-string", path_coverage = "list-of-nonempty-string" }
+
+[invariants.fix_verifier_handoff]
+fix_identity_field = "worker_id"
+verifier_identity_field = "verifier_id"
+produced_handoff_field = "handoff_id"
+consumed_handoff_field = "consumed_handoff_id"
+identity_relation = "not-equal"
+handoff_relation = "equal"
+pass_requires_consumer_commands = true
+
+[terminalization]
+return_stage = "parent_return_packet"
+downstream_stage_state = "not-started"
+packet_policy = "complete-required-fields"
+missing_input_value = "missing"
+terminal_status_enum = ["success", "blocked", "inconclusive", "non-reproducing", "architecture-brake"]
+
+[[terminalization.transitions]]
+boundary = "investigation"
+field = "reproduction_status"
+values = ["not_reproduced", "missing"]
+terminal_status = "non-reproducing"
+
+[[terminalization.transitions]]
+boundary = "investigation"
+field = "reproduction_status"
+values = ["partial"]
+terminal_status = "inconclusive"
+
+[[terminalization.transitions]]
+boundary = "investigation"
+field = "evidence_aggregate_status"
+values = ["missing", "stale", "partial", "contradictory", "unsourced", "out-of-lens"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "parent_synthesis"
+field = "parent_revalidation_status"
+values = ["failed", "missing"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "parent_synthesis"
+field = "contradiction_status"
+values = ["unresolved", "missing"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "causal_review"
+field = "causal_review_verdict"
+values = ["material_objection", "missing"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "causal_review"
+field = "causal_review_verdict"
+values = ["inconclusive"]
+terminal_status = "inconclusive"
+
+[[terminalization.transitions]]
+boundary = "root_cause_claim_gate"
+field = "root_cause_gate"
+values = ["rejected", "missing"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "root_cause_claim_gate"
+field = "root_cause_gate"
+values = ["architecture-brake"]
+terminal_status = "architecture-brake"
+
+[[terminalization.transitions]]
+boundary = "mutation_authority_check"
+field = "mutation_authorization_validation"
+values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-field", "invalid:authorization-type", "invalid:context-type", "invalid:approval-state", "invalid:stale", "invalid:debug-id-mismatch", "invalid:gate-mismatch", "invalid:behavior-out-of-scope", "invalid:file-out-of-scope"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "fix_worker"
+field = "fix_record_validation"
+values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-evidence", "invalid:type", "invalid:status", "invalid:producer", "valid-failed", "valid-blocked"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "independent_verifier"
+field = "verifier_handoff_validation"
+values = ["missing", "invalid:record-required", "invalid:missing-field", "invalid:empty-evidence", "invalid:type", "invalid:status", "invalid:producer", "invalid:fix-not-passed", "invalid:non-independent-identities", "invalid:handoff-mismatch", "valid-fail"]
+terminal_status = "blocked"
+
+[[terminalization.transitions]]
+boundary = "independent_verifier"
+field = "verifier_handoff_validation"
+values = ["valid-inconclusive"]
+terminal_status = "inconclusive"

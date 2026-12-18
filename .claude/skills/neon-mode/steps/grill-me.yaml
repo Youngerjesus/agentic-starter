@@ -1,0 +1,136 @@
+# Section classification and step table for grill-me (requirement 038, AC-001).
+# Every act Root performs in .claude/skills/grill-me/SKILL.md (and references/key-examples-mode.md,
+# references/oac-contract-review.md, which it reads for 2b and 4a) is one row below.
+# not-a-step: # Grill Me (intro paragraphs) — purpose and primary goal; no act.
+# not-a-step: ## Upstream Idea Development — position in the sequence and carry-forward constraints; the return-to-problem-solution-fit recommendation is produced in route-next-skill.
+# not-a-step: ## Core Posture — constraints and budgets that shape the question rows; the repo inspection it mentions is row ground-read.
+# not-a-step: ## Workflow — container heading for sections 1-6; each is classified below.
+# not-a-step: ### 3b. Present each pressure question as free-form chat with suggested options — format rules for the question rows (question-batch, follow-up-batch, sequential-question, extension-question); its "none of these" follow-up question is produced in answer-mapping.
+# not-a-step: ## Output Rules — output constraints (incl. no file creation) applied to every main_author row.
+# not-a-step: ## Relationship To Nearby Skills — description of neighbouring skills; no act.
+skill: grill-me
+final_steps: [handoff-review-handling, route-next-skill]
+sources:
+  - .claude/skills/grill-me/SKILL.md
+sections:
+  - id: memory-retrieval
+    class: helper
+    output: '1. Ground the input — start the memory-retriever agent once with the owner''s prompt verbatim and receive its labelled memory package'
+  - id: ground-read
+    class: hands_on
+    output: '1. Ground the input — inspect repo files, docs, configs and code that can answer factual questions'
+  - id: ground-input
+    class: main_author
+    output: '1. Ground the input — 2-4 sentence restatement, ambiguous words, assumptions, blocking decisions and locally checkable evidence'
+    step: ground-input
+    references: []
+  - id: team-plan
+    class: main_author
+    output: '2. Direct-first question selection — choice of 0 / 1-2 / more finder agents and handoff reviewer, with the stated roles, distinct questions, count and reason, and the mid-run decision to add agents (only when new facts expose a decision-changing gap) or cancel unstarted redundant assignments when scope narrows'
+    step: team-plan
+    references: []
+  - id: finder
+    class: helper
+    output: '2. On-demand agent refresh — spawn grill-me-finder (lens group all / requirement-side / risk-side) and receive candidate records'
+  - id: pressure-lenses
+    class: main_author
+    output: '4. Use the pressure lenses — in-context lens analysis producing candidate questions when no finder runs or a lens group is missing, and the statement that a finder was unavailable or returned unusable output when that is why the lens group is covered here'
+    step: pressure-lenses
+    references: []
+  - id: interaction-mode
+    class: main_author
+    output: '2a. Choose the interaction mode — Batch / Sequential / Key Examples choice and the explanation when a dependency forces one sequential question'
+    step: interaction-mode
+    references: []
+  - id: question-batch
+    class: main_author
+    output: '2 / 2a. Question generation — ranked, deduplicated, numbered question batch (direct-first question, criticality gate, impact order) with 2-3 options, recommended answers and the free-form answer note'
+    step: question-batch
+    references: []
+  - id: relay-questions
+    class: owner_dialogue
+    output: '2a / 3 / 3a / 2b — relay Neon''s question batch, single question, extension question or example decisions to the owner unchanged in plain Korean and pass answers back to the same conversation'
+  - id: answer-mapping
+    class: main_author
+    output: '2a / 3 / 3b — mapping of answers to decisions, restatement of unmatched or combined answers, the follow-up that separates disagreement from missing information, whether each answer counts as usable signal, and the mapped decisions shown back'
+    step: answer-mapping
+    references: []
+  - id: budget-bookkeeping
+    class: hands_on
+    output: '3. Run the question loop — record question_budget_state and answered_pressure_question_count from Neon''s counting in the run notes'
+  - id: follow-up-batch
+    class: main_author
+    output: '2a. Follow-up — re-scored candidates and the decision to synthesize or ask the single follow-up batch (F1- prefixed questions)'
+    step: follow-up-batch
+    references: []
+  - id: key-examples
+    class: main_author
+    output: '2b. Key Examples mode — grounding question if needed, the choice between calling grill-me-example-generator (non-trivial candidate set) and drafting the examples itself (small clear topic, or generator unavailable/unusable, said so), and the parent-drafted example candidates (situation, starting state, competing outcomes, interpretation conflict) with invented values labelled as assumptions'
+    step: key-examples
+    references:
+      - .claude/skills/grill-me/references/key-examples-mode.md
+  - id: example-generator
+    class: helper
+    output: '2b. Key Examples mode — spawn grill-me-example-generator with intent, targets, facts, confirmed answers and existing examples and receive structured candidates'
+  - id: key-examples-curation
+    class: main_author
+    output: '2b. Key Examples mode — inspection and selection of generated examples into the 2-4 example preview with status labels and the decision questions; on no_material_examples the synthesize-with-open-decisions call; on blocked_input the missing facts named for resolution from available sources (hands_on reads) and resumption, or the question to the owner when the missing input is a user-reserved decision'
+    step: key-examples-curation
+    references:
+      - .claude/skills/grill-me/references/key-examples-mode.md
+  - id: key-examples-update
+    class: main_author
+    output: '2b. Key Examples mode — updated examples and implied rules after an answer, rule-scope confirmation question, refresh decision and stop judgment'
+    step: key-examples-update
+    references:
+      - .claude/skills/grill-me/references/key-examples-mode.md
+  - id: sequential-question
+    class: main_author
+    output: '3. Run the question loop — the single next pressure question (criticality gate, impact order, specificity press) with suggested options in Sequential mode, or the stop decision'
+    step: sequential-question
+    references:
+      - .claude/skills/grill-me/references/key-examples-mode.md
+  - id: extension-question
+    class: main_author
+    output: '3a. Ask for extension — re-scored remaining categories and the synthesize-now / ask-5-more extension question with recommendation'
+    step: extension-question
+    references:
+      - .claude/skills/grill-me/references/key-examples-mode.md
+  - id: oac-applicability
+    class: main_author
+    output: '4a. Optional OAC contract review — judgment whether runtime behavior warrants oac-verifier and the candidate OAC inputs (proposed vs confirmed metrics, scenarios)'
+    step: oac-applicability
+    references:
+      - .claude/skills/grill-me/references/oac-contract-review.md
+  - id: oac-verifier
+    class: helper
+    output: '4a. Optional OAC contract review — spawn oac-verifier (mode contract_review, stage grill_me) and receive its findings'
+  - id: oac-findings-promotion
+    class: main_author
+    output: '4a. Optional OAC contract review — inspection of findings and promotion of those passing the criticality gate into questions, the rest into open decisions'
+    step: oac-findings-promotion
+    references:
+      - .claude/skills/grill-me/references/oac-contract-review.md
+  - id: lock-checkpoint
+    class: main_author
+    output: '5. Pre-requirements lock checkpoint — outcome, success metrics, avoid and non-goals, verification artifacts, disallowed downgrades, and the ready-to-lock judgment'
+    step: lock-checkpoint
+    references: []
+  - id: handoff-summary
+    class: main_author
+    output: '5. Synthesize — draft handoff summary (core idea through recommended next skill, incl. OAC candidate and key examples)'
+    step: handoff-summary
+    references: []
+  - id: handoff-reviewer
+    class: helper
+    output: '5. Synthesize — spawn grill-me-handoff-reviewer on the draft summary against the conversation and receive its findings'
+  - id: handoff-review-handling
+    class: main_author
+    output: '5. Synthesize — fixed summary or next critical question from the handoff reviewer findings, or the stated skip for a trivially small handoff'
+    step: handoff-review-handling
+    references: []
+  - id: route-next-skill
+    class: main_author
+    output: '6. Route to the next skill — exactly one recommended next skill (or direct plan) with the route reason'
+    step: route-next-skill
+    references: []

@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "id": "ai-agent-treasure-hunter-system-design",
+      "file": "ai-agent-treasure-hunter-system-design.md",
+      "sha256": "ae35dd010c13835a6b37db1db58b2a94b2dd5977843cff5d6ba03c62ed1458a3",
+      "bytes": 1222,
+      "lines": 10
+    },
+    {
+      "id": "treasure-harness-builder-proposal",
+      "file": "treasure-harness-builder-proposal.md",
+      "sha256": "40a918dcc36b0e908660892b67d0489bff3cf3c682abac79be01845cb5f2fa6b",
+      "bytes": 1318,
+      "lines": 14
+    },
+    {
+      "id": "observability-driven-verification-oac",
+      "file": "observability-driven-verification-oac.md",
+      "sha256": "f9494b7c7f6ca1d4112ec9867777d2308e0da9414a085f0a21ab9e4fa3b872dd",
+      "bytes": 1360,
+      "lines": 16
+    },
+    {
+      "id": "meta-agent-and-rsi",
+      "file": "meta-agent-and-rsi.md",
+      "sha256": "32e7734dd0385e51726fe665617a6a9b96b752e714bfc6ef2a381939075fa6a8",
+      "bytes": 1269,
+      "lines": 12
+    },
+    {
+      "id": "agent-oriented-environment-design",
+      "file": "agent-oriented-environment-design.md",
+      "sha256": "b4e00a92bd135f535a93d1a5b4393c2fc0f78bb26a66fa8ba95c1ff10ab551aa",
+      "bytes": 1752,
+      "lines": 27
+    }
+  ]
+}

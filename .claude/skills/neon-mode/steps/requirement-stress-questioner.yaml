@@ -1,0 +1,91 @@
+# Section classification and step table for requirement-stress-questioner (038 AC-001).
+# not-a-step: When To Use — trigger description; no act by Root.
+# not-a-step: Relationship To Nearby Skills — neighbor-skill description; its routing line ("Route back to requirement-clarifier only after...") is performed in row recommend-next-step.
+# not-a-step: Contract — constraints that shape the question rows below; no separate act.
+# not-a-step: Question Lenses — lens definitions used as selection tools by row generate-questions; no separate act.
+# not-a-step: Output Format — the output shape every main_author row writes into; no separate act.
+# not-a-step: Anti-Patterns — prohibitions that shape the rows below; no act.
+skill: requirement-stress-questioner
+final_steps: [recommend-next-step]
+sources:
+  - .claude/skills/requirement-stress-questioner/SKILL.md
+sections:
+  - id: ground-source
+    class: hands_on
+    output: "Workflow 1: locate the referenced requirement, PRD, spec, brief or requirements/<id>/requirements.md"
+  - id: inspect-source
+    class: hands_on
+    output: "Workflow 2: read the source and nearby docs, code, tests and contracts so factual questions are answered from repo evidence"
+  - id: readiness-summary
+    class: main_author
+    output: "Workflow 3: one or two sentence handoff-risk summary (Readiness summary and Highest-risk gaps blocks)"
+    step: readiness-summary
+    references: []
+  - id: contradiction-report
+    class: main_author
+    output: "Workflow note: judgment that repo evidence contradicts the requirement, reported instead of silently resolved"
+    step: contradiction-report
+    references: []
+  - id: generate-questions
+    class: main_author
+    output: "Workflow 4 and Question Lenses: question generation, candidate stress questions selected through the lenses, each with lens label, why it matters and answer impact"
+    step: generate-questions
+    references: []
+  - id: prioritize-questions
+    class: main_author
+    output: "Workflow 5: priority judgment ordering blocker and downgrade-prevention questions before refinement questions"
+    step: prioritize-questions
+    references: []
+  - id: select-question-batch
+    class: main_author
+    output: "Workflow 6: final question set of roughly 5-8 high-impact questions after the criticality gate (fewer when fewer pass)"
+    step: select-question-batch
+    references: []
+  - id: interview-mode-next-question
+    class: main_author
+    output: "Workflow 7: judgment to use one-question-at-a-time mode and question generation of the next single question from prior answers"
+    step: interview-next-question
+    references: []
+  - id: relay-questions-to-owner
+    class: owner_dialogue
+    output: "Relay Neon's question batch or single interview question to the owner in plain Korean and pass the answers back unchanged"
+  - id: skipped-lens-rationale
+    class: main_author
+    output: "Workflow 8: skipped-lens rationale for normally relevant lenses with no question passing the gate"
+    step: skipped-lens-rationale
+    references: []
+  - id: recommend-next-step
+    class: main_author
+    output: "Workflow 9: recommendation of the next step (answer in chat, requirement-clarifier, scenario-brake, problem-solution-fit, solution-refiner, or planning when handoff-ready)"
+    step: recommend-next-step
+    references: []
+  - id: save-artifact
+    class: hands_on
+    output: "Workflow 10: save the output as an artifact file when it is used as durable or gate evidence"
+  - id: run-validator
+    class: hands_on
+    output: "Workflow 10 and Verification Helper: run scripts/validate_output.py <artifact.md> and capture its result"
+  - id: repair-output-structure
+    class: main_author
+    output: "Workflow 10: revised output draft fixing structural failures the validator reported"
+    step: repair-output-structure
+    references:
+      - .claude/skills/requirement-stress-questioner/scripts/validate_output.py
+  - id: question-quality-judgment
+    class: main_author
+    output: "Verification Helper: judgment whether the questions are specific, evidence-grounded and handoff-changing beyond the structural guard"
+    step: question-quality-judgment
+    references: []
+  - id: decide-companion-review
+    class: main_author
+    output: "Companion Review: judgment whether optional companion review applies (user asked or compatible read-only reviewers exist)"
+    step: decide-companion-review
+    references: []
+  - id: run-companion-reviewers
+    class: helper
+    output: "Companion Review: brief and run read-only companion reviewers and receive their findings"
+  - id: synthesize-companion-findings
+    class: main_author
+    output: "Companion Review: single synthesized question list (dedupe, accept/reject, evidence-needed marks, exclusions, reviewer unavailability note)"
+    step: synthesize-companion-findings
+    references: []

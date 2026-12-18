@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Count agent-memory rows of one conversation id (neon_mode/amrows.py) with the agent-memory venv Python, as `am` does.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${AGENT_MEMORY_HOME:-$HOME/.agent-memory}/venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3)"
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -m neon_mode.amrows "$@"

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-result-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "target_digest",
+    "caller_binding",
+    "consumer_binding",
+    "reviewer_binding",
+    "guideline_binding",
+    "provenance",
+    "scope_authority_claim_ids",
+    "material_claim_ids",
+    "findings",
+    "residual_risks",
+    "verdict",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {"const": "review-result-v1"},
+    "request_id": {"type": "string", "minLength": 1},
+    "target_digest": {"$ref": "#/$defs/digest"},
+    "caller_binding": {"$ref": "#/$defs/callerBinding"},
+    "consumer_binding": {"$ref": "#/$defs/callerBinding"},
+    "reviewer_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registered_role", "agent_config_path", "agent_sha256"],
+      "properties": {
+        "registered_role": {"const": "reviewer"},
+        "agent_config_path": {"const": ".claude/agents/reviewer.md"},
+        "agent_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "guideline_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^\\.claude/skills/[a-z0-9-]+/SKILL\\.md$"},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "evidence_ref", "provenance_class", "authority_level", "observed_or_issued_at", "lineage_id", "precedes_candidate"],
+        "properties": {
+          "claim_id": {"type": "string", "minLength": 1},
+          "evidence_ref": {"type": "string", "minLength": 1},
+          "provenance_class": {"enum": ["USER_AUTHORITY", "ACCEPTED_REQUIREMENT", "META_DELEGATION", "REPOSITORY_EVIDENCE", "CANDIDATE_EVIDENCE", "UNKNOWN"]},
+          "authority_level": {"enum": ["SCOPE_AUTHORITY", "CONTRACT_EVIDENCE", "CANDIDATE_OBSERVATION", "NONE"]},
+          "observed_or_issued_at": {"type": "string", "format": "date-time"},
+          "lineage_id": {"type": "string", "minLength": 1},
+          "precedes_candidate": {"type": "boolean"}
+        }
+      }
+    },
+    "scope_authority_claim_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "material_claim_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "title", "description", "severity", "scope_relation", "evidence_claim_ids", "recommended_action"],
+        "properties": {
+          "finding_id": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1},
+          "severity": {"enum": ["critical", "warning", "info"]},
+          "scope_relation": {"enum": ["in_scope", "out_of_scope", "ambiguous"]},
+          "evidence_claim_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "recommended_action": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "residual_risks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "verdict": {"enum": ["PASS", "CHANGES_REQUIRED", "NEEDS_CONTEXT"]},
+    "created_at": {"type": "string", "format": "date-time"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "callerBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_id", "authority", "topology_id", "topology_version", "delegation_id", "delegation_version"],
+      "properties": {
+        "actor_id": {"type": "string", "minLength": 1},
+        "authority": {"enum": ["META_AGENT", "TASK_ORCHESTRATOR"]},
+        "topology_id": {"type": "string", "minLength": 1},
+        "topology_version": {"type": "integer", "minimum": 1},
+        "delegation_id": {"type": ["string", "null"]},
+        "delegation_version": {"type": ["integer", "null"], "minimum": 1}
+      }
+    }
+  }
+}

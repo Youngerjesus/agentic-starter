@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Codex entry point for the agent memory CLI. Both hosts use the same optional external installation.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$HERE/../../../../.claude/skills/agent-memory/scripts/am" "$@"

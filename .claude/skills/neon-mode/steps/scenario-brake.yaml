@@ -1,0 +1,69 @@
+# Section classification and step table for scenario-brake (038 AC-001).
+# not-a-step: # Scenario Brake — title and purpose paragraph; no act.
+# not-a-step: "reference @./references/review-lenses.md" line — reference load directive; the file is attached through the references of the rows that use it.
+# not-a-step: Trigger, the request-situation list — trigger description; the "another skill fits better" routing act is row route-check.
+# not-a-step: Core Posture — principles that shape the rows below (verdict ownership is row verdict-report; no automatic spec/contract edits).
+# not-a-step: Output Shape — the response order and verdict set that row verdict-report writes into; no separate act.
+# not-a-step: Compact Example — illustration; no act.
+# not-a-step: Constraints — prohibitions; no act.
+skill: scenario-brake
+final_steps: [verdict-report, route-check]  # route-check: ends the run when another skill fits
+sources:
+  - .claude/skills/scenario-brake/SKILL.md
+sections:
+  - id: route-check
+    class: main_author
+    output: "Trigger, other-skills list: routing judgment whether problem-solution-fit, solution-refiner, implementation-brake or spec-reviewer fits better than this review"
+    step: route-check
+    references: []
+  - id: read-plan-context
+    class: hands_on
+    output: "Workflow 1: read the plan/spec under review and, when needed, related documents, code and past bug context, and pass them as repo-path material"
+  - id: ground-plan
+    class: main_author
+    output: "Workflow 1: fixed summary of what is planned, the core flow to close, and the scenarios the document already claims to cover"
+    step: ground-plan
+    references: []
+  - id: scenario-classes
+    class: main_author
+    output: "Workflow 2: choice of the scenario classes (entry, actor, state, data, dependency, recovery, environment, invariants, observability) that most change pass/fail"
+    step: scenario-classes
+    references:
+      - .claude/skills/scenario-brake/references/review-lenses.md
+  - id: mutate-parameters
+    class: main_author
+    output: "Workflow 3: baseline scenario sentence, 3-7 key parameters, single and high-risk combined mutations, and a same-path / separate / predecessor-successor judgment per mutation"
+    step: mutate-parameters
+    references:
+      - .claude/skills/scenario-brake/references/review-lenses.md
+  - id: separate-vs-connect
+    class: main_author
+    output: "Workflow 4: judgments on conflated entry paths, same symptom with different cause/recovery, missing follow-up or re-entry paths, and parameter changes that need a different verification strategy"
+    step: separate-vs-connect
+    references:
+      - .claude/skills/scenario-brake/references/review-lenses.md
+  - id: coverage-additions
+    class: main_author
+    output: "Workflow 5: recommended missing scenarios, each with why the plan does not cover it, the mutating parameter and the needed verification level"
+    step: coverage-additions
+    references:
+      - .claude/skills/scenario-brake/references/review-lenses.md
+  - id: reviewer-plan
+    class: main_author
+    output: "Workflow 6: judgment of reviewer count (parent-only, 1 with lens all, or 3 single-lens) and the brief contents (baseline, inputs read, plan, covered scenarios, lens)"
+    step: reviewer-plan
+    references:
+      - .claude/skills/scenario-brake/references/review-lenses.md
+  - id: scenario-reviewer-helpers
+    class: helper
+    output: "Workflow 6: spawn read-only scenario-reviewer instance(s) with the brief, in parallel and blind to each other when 3, and receive their findings"
+  - id: reviewer-synthesis
+    class: main_author
+    output: "Workflow 6: reconciliation of reviewer findings (accepted into the right output section, evidence needed, or rejected with reason; duplicates and out-of-scope dropped)"
+    step: reviewer-synthesis
+    references: []
+  - id: verdict-report
+    class: main_author
+    output: "Output Shape: the 10-part review ending in [SCENARIOS SUFFICIENT], [SCENARIOS MISSING] or [PLAN NEEDS REFRAME], with the main-author line"
+    step: verdict-report
+    references: []

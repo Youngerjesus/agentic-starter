@@ -1,0 +1,261 @@
+# Section classification and step table for requirement-clarifier (requirement 038, AC-001).
+# Every act Root performs in .claude/skills/requirement-clarifier/SKILL.md is one row below.
+# not-a-step: # Requirement Clarifier (intro paragraphs) — purpose and position in the idea sequence; no act.
+# not-a-step: ## Contract (first two paragraphs) — readiness definition and output path; the requirement-id assignment act in the same section is row assign-requirement-id.
+# not-a-step: ## Workflow — numbered index of steps 0-7; each step is a row in its own section below (step 0 is row memory-retrieval).
+# not-a-step: ## Session Provenance — constraint on what a later Plan Mode may cite; no act by this skill's run.
+# not-a-step: ## Intent Preservation — constraint that shapes drafting and questions; its acts (record a capability gap, ask before substituting) are produced in draft-requirements and clarification-questions.
+# not-a-step: ## Review Obligations (R1–R7) — obligation definitions used by review-assignment, finding-actions and quality-gate; the R6 advisor consultation is rows advisor-trigger, astra-advisor and record-advisor-evidence.
+# not-a-step: ## Review Execution Dependency Rules — ordering constraints applied inside review-assignment.
+# not-a-step: ### Companion Reviewers (status vocabularies) — status definitions; the spawning is row companion-reviewers.
+# not-a-step: ## Requirement Review State (schema prose) — storage rules applied by rows save-review-artifacts and write-review-state.
+# not-a-step: ## Anti-Patterns — list of forbidden outputs; no act.
+skill: requirement-clarifier
+final_steps: [requirement-report]
+sources:
+  - .claude/skills/requirement-clarifier/SKILL.md
+sections:
+  - id: memory-retrieval
+    class: helper
+    output: 'Workflow step 0 — start the memory-retriever agent once with the owner''s prompt verbatim and receive its labelled memory package'
+  - id: assign-requirement-id
+    class: hands_on
+    output: 'Contract — list sibling requirements/ directories and compute the next three-digit prefixed requirement id (or keep the owner''s id)'
+  - id: preflight-read
+    class: hands_on
+    output: '1. Preflight Context Intake — read repo requirements, docs, code, configs, tests, User Intent.md and do allowed external lookups for facts'
+  - id: copy-grill-handoff
+    class: hands_on
+    output: '1. Preflight Context Intake — copy the grill-me handoff and owner notes into requirements/<id>/reviews/grill-handoff/'
+  - id: preflight-findings
+    class: main_author
+    output: '1. Preflight Context Intake — source-tagged fact and inference list ([from-code][auto-confirmed], [from-code], [from-doc], [from-research], [from-user]) with insufficient-evidence marks'
+    step: preflight-findings
+    references: []
+  - id: user-intent-conflict
+    class: main_author
+    output: 'User Intent Preservation and Direct Reviewer Handoff — judgment whether the draft narrows, substitutes or drops User Intent.md targets, and the conflict report to the owner'
+    step: user-intent-conflict
+    references: []
+  - id: goal-stepback-skip
+    class: main_author
+    output: '1a. Goal Step-Back When/Skip — decision to run or skip the step-back, with the one-line skip reason for Alternatives Considered'
+    step: goal-stepback-skip
+    references: []
+  - id: goal-stepback-brief
+    class: main_author
+    output: '1a. Goal Step-Back How — the challenger brief: the ultimate goal quoted in the owner''s words or the inferred goal marked as a hypothesis, and the choice of which existing capabilities and sibling requirements pursuing the same goal to pass'
+    step: goal-stepback-brief
+    references: []
+  - id: goal-stepback-challenger
+    class: helper
+    output: '1a. Goal Step-Back How — dispatch only: spawn problem-solution-fit-challenger (side solution, output clarifier) with the goal-stepback-brief content and path inputs, and receive its verdict (or record step-back unavailable) for goal-stepback-result'
+  - id: goal-stepback-result
+    class: main_author
+    output: '1a. Goal Step-Back Using the result — interpretation of KEEP_REQUESTED / ASK_OWNER / ESCALATE_PSF, the one step-back question (goal, mechanism, alternatives, recommendation) or the recommendation to run problem-solution-fit, and the Alternatives Considered content'
+    step: goal-stepback-result
+    references: []
+  - id: goal-stepback-record
+    class: hands_on
+    output: '1a. Goal Step-Back Record — save the raw step-back output verbatim to requirements/<id>/reviews/goal-stepback.md'
+  - id: key-examples-first
+    class: helper
+    output: '1b. Key Examples First — on direct entry, spawn grill-me-example-generator (pre-draft mode) with paths to the original request, User Intent.md, memory package and preflight facts, and receive its candidates'
+  - id: key-examples-record
+    class: hands_on
+    output: '1b. Key Examples First Record — save the raw generator output (or the one-line skip reason) verbatim to requirements/<id>/reviews/key-examples.md'
+  - id: invoke-inner-skill
+    class: hands_on
+    output: 'Invoke inner skill — when the owner accepts an ESCALATE_PSF or another route recommendation that runs a target skill inside this run (problem-solution-fit, solution-refiner, scenario-brake, grill-me), start it with neon start --parent RUN; it runs its own steps table'
+  - id: choose-depth
+    class: main_author
+    output: 'Depth — choice of Quick / Standard / Deep interview depth and its question budget'
+    step: choose-depth
+    references: []
+  - id: readiness-audit
+    class: main_author
+    output: '2. Requirement Readiness Audit — per-field readiness judgment (including Artifact Handoff Contract need) and the Ready / Risky but usable / Blocked status'
+    step: readiness-audit
+    references:
+      - .claude/skills/requirement-clarifier/references/requirements-template.md
+  - id: deep-interview-gate
+    class: main_author
+    output: 'Deep-Interview Gates — ambiguity score against the depth target, readiness-gate judgments and the closure audit (whether another question would change requirements)'
+    step: deep-interview-gate
+    references: []
+  - id: count-option-categories
+    class: hands_on
+    output: '3. Clarification Loop — count each offered category, criterion or threshold in the real data the feature will read'
+  - id: clarification-questions
+    class: main_author
+    output: '3. Clarification Loop — question set (question generation) in plain Korean with recommended answers, opened in the first batch by the 2-4 curated key examples from 1b with their decision questions, prioritized by intent, user, success, scope, verification, boundaries, with the measured counts beside options'
+    step: clarification-questions
+    references: []
+  - id: relay-clarification-questions
+    class: owner_dialogue
+    output: '3. Clarification Loop — relay Neon''s question batch (and the step-back question) to the owner unchanged in plain Korean and pass the answers back to the same conversation'
+  - id: answer-interpretation
+    class: main_author
+    output: '3. Clarification Loop — interpretation of owner answers, the specificity press after a vague answer, and the choice of which uncertainty thread to follow next'
+    step: answer-interpretation
+    references: []
+  - id: pressure-pass
+    class: main_author
+    output: '3. Clarification Loop pressure pass — the question that revisits an earlier answer through evidence, assumption, tradeoff, iteration or boundary pressure'
+    step: pressure-pass
+    references: []
+  - id: alignment-check
+    class: main_author
+    output: '4. Alignment Check — judgment of alignment with North Star, repo evidence and constraints, and the next question or Open Questions entry for a conflict'
+    step: alignment-check
+    references: []
+  - id: outcome-decomposition
+    class: main_author
+    output: 'Outcome Decomposition Gate RC-01/RC-02/RC-04 — bounded split proposal (outcome, scope, dependencies, preserved targets, verification boundary) or the unsplit decision record'
+    step: outcome-decomposition
+    references: []
+  - id: relay-split-approval
+    class: owner_dialogue
+    output: 'Outcome Decomposition Gate RC-03 — relay the split proposal to the owner and pass the approval, rejection or revision back'
+  - id: playback
+    class: main_author
+    output: '5. Playback — requirement playback (story through recommended next step) including per-stage paid-run calls, minutes, tokens and smallest first stage, and the paid-run approval request text'
+    step: playback
+    references: []
+  - id: relay-playback-and-paid-run-approval
+    class: owner_dialogue
+    output: '5. Playback — relay Neon''s playback unchanged to the owner and, when verification includes paid model runs, its approval request (per-stage model calls, minutes and tokens per call, total at the planned parallelism, smallest first stage), and pass the owner''s approval, revision or rejection back'
+  - id: domain-behavioral-lens
+    class: main_author
+    output: 'Whole-Artifact Domain Behavioral Lens — domain role, execution scenario, observable behavioral invariants and verdict, or the justified absence of an invariant'
+    step: domain-behavioral-lens
+    references: []
+  - id: oac-draft
+    class: main_author
+    output: 'Operational Acceptance Contract and OAC Verifier Gate — applicability judgment and the candidate OAC under Verification Method (seven areas, criteria, report obligations)'
+    step: oac-draft
+    references:
+      - .claude/skills/requirement-clarifier/references/operational-acceptance-contract.md
+  - id: oac-verifier
+    class: helper
+    output: 'OAC Verifier Gate — spawn oac-verifier (mode contract_review, stage requirement_clarifier) with the full draft inputs and receive oac_review_status'
+  - id: oac-review-judgment
+    class: main_author
+    output: 'OAC Verifier Gate — inspection of the verifier''s reasoning and mappings, invalid/unavailable classification, re-review need and FIX / ASK ARBITER / ASK USER per material finding'
+    step: oac-review-judgment
+    references:
+      - .claude/skills/requirement-clarifier/references/operational-acceptance-contract.md
+  - id: draft-requirements
+    class: main_author
+    output: '7. Finalization body — requirements.md draft (front matter values and every template section incl. Success Metrics, Contract Preservation, Decision Boundaries, OAC, Artifact Handoff Contract, Planning Handoff)'
+    step: draft-requirements
+    references:
+      - .claude/skills/requirement-clarifier/references/requirements-template.md
+      - .claude/skills/requirement-clarifier/references/operational-acceptance-contract.md
+  - id: advisor-trigger
+    class: main_author
+    output: 'R6 — judgment that a pending recommendation is a consequential architecture choice or an expensive, hard-to-reverse decision, and the question put to the advisor'
+    step: advisor-trigger
+    references: []
+  - id: astra-advisor
+    class: helper
+    output: 'R6 — dispatch only: spawn the read-only astra-strategic-advisor with the advisor-trigger question (Fable, else model opus override) and receive its advice; the advice returns as evidence into the main_author step that is making the recommendation, never replacing owner confirmation'
+  - id: record-advisor-evidence
+    class: hands_on
+    output: 'R6 — record the advisor''s advice as evidence (saved verbatim with its path in the requirement''s review material) and pass that path as material to the main_author step making the recommendation'
+  - id: review-assignment
+    class: main_author
+    output: 'Adaptive Review Assignment and core-reviewer floor — reviewer roster (small/medium/large, core reviewers, R7 applicability, OAC need) with the reason for each agent and the round plan'
+    step: review-assignment
+    references: []
+  - id: stress-questioner
+    class: helper
+    output: '6. Reviewer Assignment By Task — spawn the requirement-stress-questioner lens (combined reviewer or separate read-only subagent) and receive its questions'
+  - id: validate-stress-output
+    class: hands_on
+    output: '6. stress-questioner handling — when the stress-questioner output is saved as durable evidence, run requirement-stress-questioner scripts/validate_output.py on it'
+  - id: stress-question-triage
+    class: main_author
+    output: '6. stress-questioner handling — per material question: revise, ask owner, add scenario, route, or reject with reason; and the stress status'
+    step: stress-question-triage
+    references: []
+  - id: companion-reviewers
+    class: helper
+    output: 'Companion Reviewers / core floor — spawn acceptance-criteria-specificity-reviewer, requirement-adversary-reviewer, requirement-shortcut-substitution-reviewer, grill-me-example-generator (mode draft_review, key_examples) and thinking-in-systems-reviewer as assigned and receive their statuses'
+  - id: post-draft-reviewer
+    class: helper
+    output: 'Post-Draft Reviewer — spawn requirement-clarifier-post-draft-reviewer with draft, User Intent.md, prior rounds and receive reviewer_result_status'
+  - id: confirm-reports-returned
+    class: hands_on
+    output: '3-Way Finding Action Protocol — check the dispatched reviewer agent ids against returned reports before closing a round'
+  - id: finding-actions
+    class: main_author
+    output: '3-Way Finding Action Protocol — synthesis of reviewer output with FIX / ASK ARBITER / ASK USER per finding, classification of invalid post-draft reviewer output (unavailable, BLOCKED_INVALID, BLOCKED_UNAVAILABLE, contradictory SHIP with material findings, more than 3 material findings) as a preserved blocker, and the revised draft text for FIX findings'
+    step: finding-actions
+    references: []
+  - id: review-ask-user-batch
+    class: main_author
+    output: '3-Way Finding Action Protocol — one combined, deduplicated ASK USER question batch for the review round'
+    step: review-ask-user-batch
+    references: []
+  - id: relay-review-questions
+    class: owner_dialogue
+    output: '3-Way Finding Action Protocol — relay the review-round question batch to the owner and pass answers back'
+  - id: fallback-self-review
+    class: main_author
+    output: 'Reviewer unavailable policy — fallback self-review of the same lenses (recorded as BLOCKED_UNAVAILABLE / FALLBACK_SELF_*) and the resulting readiness cap'
+    step: fallback-self-review
+    references: []
+  - id: review-round-decision
+    class: main_author
+    output: '6. Post-Draft Reviewer Gate round cap — decision to run another round or stop with wording gaps as residual risk, and, after a material draft change, the decision to rerun the stress-questioner pass or the affected reviewer, or the recorded reason why its prior result still covers the revised draft'
+    step: review-round-decision
+    references: []
+  - id: arbitration-trigger
+    class: hands_on
+    output: 'Requirement Finding Arbitration — run finding_arbitration.py trigger on the trigger input; on a clean path write the structured skip reason into the relevant review artifact without invoking the arbiter'
+  - id: finding-arbiter
+    class: helper
+    output: 'Requirement Finding Arbitration — spawn requirement-finding-arbiter and receive its disposition'
+  - id: persist-arbitration
+    class: hands_on
+    output: 'Requirement Finding Arbitration — save and validate reviews/requirement-finding-arbitration.json'
+  - id: save-review-artifacts
+    class: hands_on
+    output: 'Requirement Review State — copy each reviewer''s returned text verbatim to reviews/round<N>-<lens>.md'
+  - id: quality-gate
+    class: main_author
+    output: 'Requirement Quality Gate — judgment on section completeness, contract preservation, escape hatches, readiness consistency, the short reason for each R1–R7 obligation marked not applicable, and the final readiness status'
+    step: quality-gate
+    references:
+      - .claude/skills/requirement-clarifier/references/requirements-template.md
+  - id: stop-decision
+    class: main_author
+    output: 'Stop Rules — decision to stop clarifying and synthesize (fields explicit, uncertainty immaterial, owner stop, budget reached)'
+    step: stop-decision
+    references: []
+  - id: write-review-state
+    class: hands_on
+    output: '7. Finalization — write requirements.md and review-state.yml from the drafted content (overall_status computed mechanically from review statuses)'
+  - id: validate-artifacts
+    class: hands_on
+    output: '7. Finalization — run requirement_artifacts.py --requirements-root requirements'
+  - id: evaluation-route
+    class: main_author
+    output: 'Evaluation Contract Route Decisions — route classification and per-lens (security, performance, ux, devex) relevance decisions with source refs and rationale'
+    step: evaluation-route
+    references:
+      - .claude/skills/requirement-clarifier/references/evaluation-routes.md
+  - id: write-review-obligations
+    class: hands_on
+    output: 'Evaluation Contract Route Decisions — write evaluation/review-obligations.yml and hand off to evaluation-contract-gate for required routes'
+  - id: handoff-routing
+    class: main_author
+    output: 'Handoff Routing — exactly one recommended next step with reason'
+    step: handoff-routing
+    references: []
+  - id: requirement-report
+    class: main_author
+    output: 'Final report to the owner — requirement summary, residual risk and the table of reviewers invoked (round, artifact) and not invoked (reason)'
+    step: requirement-report
+    references: []

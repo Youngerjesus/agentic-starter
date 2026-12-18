@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CodexReviewFindings",
+  "description": "Schema for structured code review findings emitted by Codex programmatic reviewer",
+  "type": "object",
+  "required": [
+    "summary",
+    "findings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "High-level summary of the code review results and overall health assessment"
+    },
+    "findings": {
+      "type": "array",
+      "description": "List of distinct code review findings",
+      "items": {
+        "type": "object",
+        "required": [
+          "finding_id",
+          "file_path",
+          "line_range",
+          "severity",
+          "category",
+          "description",
+          "suggested_fix"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Unique identifier for the finding (e.g. FND-001)"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Relative file path within repository where finding occurs"
+          },
+          "line_range": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "Line number range [start, end] or single line [line]"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              "NIT"
+            ],
+            "description": "Severity level of the finding"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SECURITY",
+              "CONCURRENCY",
+              "NUMERICAL_PRECISION",
+              "PERFORMANCE",
+              "ARCHITECTURE",
+              "STYLE"
+            ],
+            "description": "Technical classification category"
+          },
+          "description": {
+            "type": "string",
+            "description": "Clear explanation of the defect, vulnerability, or violation"
+          },
+          "suggested_fix": {
+            "type": "string",
+            "description": "Concrete code snippet or actionable remedy to resolve the finding"
+          }
+        }
+      }
+    }
+  }
+}

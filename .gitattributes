@@ -1,0 +1,5 @@
+# Generated research artifacts remain tracked but are not expanded into textual patches.
+artifacts/** -diff
+
+# Empty context lines in unified diff fixtures contain a literal space.
+**/tests/fixtures/*.diff whitespace=-blank-at-eol

@@ -1,0 +1,89 @@
+# Section classification and step table for system-design (038 AC-001).
+# not-a-step: # System Design — title and one-line purpose; no act.
+# not-a-step: Routing and authority, last bullet (read-only analysis/proposal mode, design is not implementation approval) — constraint that shapes every row; its save act is row save-artifact.
+# not-a-step: Working mode, "Default: solo" paragraph (no external calls, importance does not switch modes) — constraint; the explicit multi-model acts are rows multi-model-brief (the brief Neon writes) and multi-model-run (the inner-skill CLI run).
+# not-a-step: Framework — container heading; each numbered step is a row below.
+# not-a-step: Anti-patterns — prohibitions that shape the rows below; no act.
+# not-a-step: Verification resource — pointer to shared scenarios; no act.
+skill: system-design
+final_steps: [write-design, route-choice]  # route-choice: ends the run when another skill owns the question
+sources:
+  - .claude/skills/system-design/SKILL.md
+sections:
+  - id: route-choice
+    class: main_author
+    output: "Routing and authority bullets 1-4: routing judgment whether this skill owns the blueprint or a portion goes to ai-agent-system-design, architecture, data-system-designer/-reviewer, root-cause-solution or requirement-clarifier"
+    step: route-choice
+    references: []
+  - id: read-direct-sources
+    class: hands_on
+    output: "Routing and authority bullet 5: read direct task sources, accepted requirements, User Intent.md and relevant code/docs, and pass them as repo-path material"
+  - id: conflicts-and-non-goals
+    class: main_author
+    output: "Routing and authority bullet 5: judgment naming material contract conflicts and the non-goals to preserve"
+    step: conflicts-and-non-goals
+    references: []
+  - id: multi-model-brief
+    class: main_author
+    output: "Working mode Explicit multi-model and Framework 7 (multi-model-consultation Workflow 2 and 5): after the owner explicitly selected multi-model, the participant and limits choice, the one blind advisor brief (same core question, constraints, evidence, any recorded lens; no favored draft) and Root's own independent participant view written before reading advisor responses; in Neon mode Neon writes both the brief and the Root participant view"
+    step: multi-model-brief
+    references:
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: multi-model-run
+    class: hands_on
+    output: "Working mode Explicit multi-model and Framework 7 blind collection: invoke inner skill multi-model-consultation only on the owner's explicit request — participant discovery, preflight table capture, CLI calls sending the multi-model-brief text, captured blind first responses and transport checks; no authored content"
+  - id: requirements-and-constraints
+    class: main_author
+    output: "Framework 1: actors, jobs, scope, non-goals, boundaries, accepted targets vs provisional assumptions, and question generation limited to unknowns that change the architecture (or conditional alternatives)"
+    step: requirements-and-constraints
+    references: []
+  - id: owner-question-relay
+    class: owner_dialogue
+    output: "Relay Neon's architecture-changing questions to the owner in plain Korean and pass the answers back unchanged"
+  - id: capacity-estimate
+    class: main_author
+    output: "Framework 2: capacity estimates (rates, concurrency, mix, growth, peak/recovery load) with units, headroom, a cross-check and explicit ranges for missing inputs"
+    step: capacity-estimate
+    references: []
+  - id: high-level-design
+    class: main_author
+    output: "Framework 3: compact component diagram, ownership/trust/deployment boundaries, entry-to-response and async flows, source of truth and why each component exists"
+    step: high-level-design
+    references: []
+  - id: data-specialist-run
+    class: hands_on
+    output: "Framework 4 and 6: when the design needs it, run data-system-designer (or data-system-reviewer) for data invariants, persistence, queue/event, consistency and migration correctness; it is not a target skill, so it runs inline in Claude (no Neon call, no helper agent), and its output is recorded verbatim as Claude material that the contracts-and-deep-dives and operations-and-evolution rows consume"
+  - id: contracts-and-deep-dives
+    class: main_author
+    output: "Framework 4: key API operations, auth, payloads, errors, timeout/retry/idempotency, versioning, data entities and access patterns, with the data-specialist-run Claude material synthesized (accepted or rejected with reasons) and assumptions marked"
+    step: contracts-and-deep-dives
+    references: []
+  - id: scale-and-reliability
+    class: main_author
+    output: "Framework 5: bottlenecks, scaling choice, and walkthroughs of dependency outage, overload, partial failure, retried request and restart with backpressure, degradation and recovery ownership"
+    step: scale-and-reliability
+    references: []
+  - id: operations-and-evolution
+    class: main_author
+    output: "Framework 6: metrics/logs/traces/alerts tied to outcomes, rollout/rollback, compatibility and migration needs (using the data-specialist-run material when present), security risks, operating cost and maintenance burden"
+    step: operations-and-evolution
+    references: []
+  - id: tradeoffs-and-challenge
+    class: main_author
+    output: "Framework 7: comparison of viable alternatives and either a labelled self-review or a synthesis of blind multi-model outputs with dissent and unresolved decisions"
+    step: tradeoffs-and-challenge
+    references:
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: validation-and-handoff
+    class: main_author
+    output: "Framework 8: proposed proof tests/measurements, failure/recovery invariants, inspected-vs-unexecuted split, growth/revisit triggers and the design proposal boundary"
+    step: validation-and-handoff
+    references: []
+  - id: write-design
+    class: main_author
+    output: "Output: the final structured design document in the listed order, sized to the problem, with the main-author line, and major choices recorded as proposed ADRs only when useful (Routing and authority bullet 2)"
+    step: write-design
+    references: []
+  - id: save-artifact
+    class: hands_on
+    output: "Routing and authority bullet 6: write the design artifact file only when requested or already authorized"

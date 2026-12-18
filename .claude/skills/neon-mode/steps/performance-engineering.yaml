@@ -1,0 +1,251 @@
+# Section classification and step table for performance-engineering (038 AC-001).
+# Hierarchical skill: rows performed by the performance-root actor (.claude/agents/performance-root.md)
+# carry the id prefix `search-root-`; rows without the prefix are performed by the User Root
+# (the Claude Code Root). In the simple tier there is no performance-root.
+# not-a-step: Routing and contract (routing paragraph "Use for sustained optimization..." ) — when-to-use and neighbor-skill description; no act.
+# not-a-step: Routing and contract (paragraph "Keep four judgments separate...") — constraint that shapes the judgment rows below.
+# not-a-step: Difficulty tiers (paragraph "Workflow applicability: ...") — description of which Workflow steps apply to each tier; the acts are the tier-scoped rows below.
+# not-a-step: Roles (role list) — role ownership description; each role's acts are rows below.
+# not-a-step: Roles (paragraph "New agent registrations load in a fresh Claude Code session...") — the acts are rows role-fallback (simple tier) and search-root-role-fallback (hard tier).
+# not-a-step: Roles (line "Handoffs follow ROOT-02A") — constraint on helper briefs.
+# not-a-step: Anti-Patterns — prohibitions; no act.
+# not-a-step: performance-root.md paragraph "You own search direction and coverage..." — ownership boundary; acts are rows below.
+# not-a-step: performance-root.md paragraph "Handoffs carry purpose, scope..." — constraint on helper briefs; cost recording is row search-root-budget-accounting.
+skill: performance-engineering
+final_steps: [conclude-report]
+sources:
+  - .claude/skills/performance-engineering/SKILL.md
+  - .claude/agents/performance-root.md
+sections:
+  - id: working-contract
+    class: main_author
+    output: "Routing and contract, simple tier only: User Root's working contract draft (objective, hard targets, invariants, constraints, workload, search space, intermediate objectives, budget, human-reserved decisions). On the hard tier User Root passes only the accepted contract and User Intent, makes no Neon call before dispatch, and the working contract is row search-root-working-contract"
+    step: working-contract
+    references: []
+  - id: classify-tier
+    class: main_author
+    output: "Difficulty tiers: tier judgment simple or hard with reasons. User Root makes no Neon call before dispatch: on the hard tier its provisional choice only dispatches performance-root with the accepted contract and User Intent, and the actor's first Neon conversation (row search-root-confirm-tier) confirms or reclassifies the tier; on the simple tier User Root's first Neon call makes this judgment"
+    step: classify-tier
+    references:
+      - .claude/skills/performance-engineering/templates/search-map.md
+  - id: record-tier
+    class: hands_on
+    output: "Difficulty tiers, simple tier: have the tier and its reasons recorded in the optimizer's report"
+  - id: escalation-judgment
+    class: main_author
+    output: "Difficulty tiers: judgment whether evidence shows a hard-tier trait and the simple task must escalate to hard"
+    step: escalation-judgment
+    references: []
+  - id: record-escalation
+    class: hands_on
+    output: "Difficulty tiers: record the escalation and its evidence, keeping prior measurements and negatives, and pass them to performance-root"
+  - id: implementation-authorization
+    class: main_author
+    output: "Routing and contract and performance-root.md: judgment, from the owner's quoted words passed as owner-answer material, whether the user approved implementation and for which experiments, behavior and files; the output quotes the words; when approval is missing or ambiguous it writes the approval question naming the proposed experiments, behavior and files; approval is never implied and investigation stays read-only until then. Timing per tier: on the simple tier it runs before the optimizer dispatch; on the hard tier it runs only after dispatch, on the actor's proposal (row search-root-direction-report, behavior and files known), never before dispatch. Neon's judgment is input only: Root dispatches the optimizer (simple tier) or passes the authorization to performance-root (hard tier) only when the owner's quoted words themselves meet the skill's approval boundary (ROOT-03A)"
+    step: implementation-authorization-judgment
+    references: []
+  - id: ask-implementation-approval
+    class: owner_dialogue
+    output: "Routing and contract: relay Neon's implementation-approval question and the owner's answer"
+  - id: simple-hypothesis-experiment
+    class: main_author
+    output: "Workflow 3, simple tier: User Root's grounded hypothesis and discriminating experiment for the optimizer (predicted observable effect, comparable measurement)"
+    step: simple-hypothesis-experiment
+    references: []
+  - id: simple-dispatch-optimizer
+    class: helper
+    output: "Simple tier: dispatch only; brief one performance-optimizer with the hypothesis and experiment from row simple-hypothesis-experiment, run it (baseline, change, re-measure) and receive its report"
+  - id: simple-dispatch-verifier
+    class: helper
+    output: "Simple tier and Workflow 6: brief and run a fresh read-only performance-verifier on the candidate and receive its verdict"
+  - id: simple-claim-judgment
+    class: main_author
+    output: "Simple tier: judgment whether the improvement claim stands (runs, variance, noise, tests) and whether a Verifier FAIL sends the candidate back to the optimizer"
+    step: simple-claim-judgment
+    references: []
+  - id: dispatch-search-root
+    class: hands_on
+    output: "Hard tier: spawn performance-root with the `neon handoff --run RUN` packet and the accessible paths of the accepted contract and User Intent (no working contract draft, no Neon call before dispatch)"
+  - id: resume-search-root
+    class: hands_on
+    output: "Roles lifecycle: controller waits for delivered results and resumes the same performance-root with report paths and any owner answer, or discloses that it cannot"
+  - id: role-fallback
+    class: hands_on
+    output: "Roles, simple tier (User Root dispatches the optimizer and verifier): when a role is not registered, say so and run a general-purpose subagent with the role prompt and read-only conduct for read-only roles, and report that limit"
+  - id: search-root-role-fallback
+    class: hands_on
+    output: "Roles, hard tier (SKILL.md role-fallback paragraph): when an optimizer, challenger, arbiter or verifier role is not registered, performance-root says so and runs a general-purpose subagent with the role prompt, requiring read-only conduct for read-only roles, and reports that limit"
+  - id: establish-evidence-measure
+    class: hands_on
+    output: "Workflow 1: run repeated representative baseline measurements and profiles, with variation, environment and overhead. Simple tier: User Root reads the optimizer's baseline report; the baseline itself is run by the performance-optimizer (SKILL.md simple-tier paragraph) inside row simple-dispatch-optimizer; hard tier: row search-root-establish-evidence-measure"
+  - id: search-root-establish-evidence-measure
+    class: hands_on
+    output: "Workflow 1, hard tier: performance-root runs read-only baseline measurements and profiles itself or assigns them to a performance-optimizer, with repetitions, variation, environment, warm/cold state and overhead"
+  - id: data-queries
+    class: hands_on
+    output: "Data operating model, simple tier (User Root): bounded or streaming queries over large raw data, reporting paths, units, denominators, repetitions and gaps"
+  - id: search-root-data-queries
+    class: hands_on
+    output: "Data operating model, hard tier (performance-root.md: follow the data operating model): performance-root reads the map and needed results in layers and runs bounded or streaming queries over large logs, traces and arrays, reporting source paths, units, denominators, repetitions, query scope and missing observations, with query cost in the budget"
+  - id: budget-accounting
+    class: hands_on
+    output: "Budget and human decisions, simple tier (User Root): count actual optimizer, verifier, consultation, failed and coordination costs against the agreed budget with units and definitions; missing fields stay unavailable; include data generation/storage and query cost in the budget"
+  - id: search-root-read-contract
+    class: hands_on
+    output: "performance-root.md: read the accepted contract, User Intent and the skill from their paths, and the handoff packet"
+  - id: search-root-confirm-tier
+    class: main_author
+    output: "performance-root.md tier paragraph: confirmation or reclassification of the tier in the actor's first Neon conversation, including take-over after a simple-to-hard escalation"
+    step: search-root-confirm-tier
+    references:
+      - .claude/agents/performance-root.md
+      - .claude/skills/performance-engineering/templates/search-map.md
+  - id: search-root-record-tier
+    class: hands_on
+    output: "performance-root.md (Record the tier at start): record the confirmed tier and reasons, and any simple-to-hard escalation with its evidence, in the search map"
+  - id: search-root-working-contract
+    class: main_author
+    output: "Routing and contract, hard tier: working contract (objective, hard targets, invariants, constraints, workload, search space, intermediate objectives, budget, human-reserved decisions) written in the actor's first Neon conversation from the accepted contract and User Intent; it never waives or enlarges them"
+    step: search-root-working-contract
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-bottleneck-model
+    class: main_author
+    output: "Workflow 1: bottleneck model connecting measured costs to system behavior (or the stated observation gap)"
+    step: search-root-bottleneck-model
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-consolidate-map
+    class: main_author
+    output: "Workflow 2: consolidated search map content (branches, deltas, kept/reverted/failed choices, unexplored regions)"
+    step: search-root-consolidate-map
+    references:
+      - .claude/agents/performance-root.md
+      - .claude/skills/performance-engineering/templates/search-map.md
+  - id: search-root-write-map
+    class: hands_on
+    output: "Workflow 2: keep the map file under Git-untracked .performance/<task-name>/ (never force-add)"
+  - id: search-root-direction-report
+    class: main_author
+    output: "Workflow 2: direction report to User Root (bottleneck model, intended intervention, expected effect, tradeoffs)"
+    step: search-root-direction-report
+    references:
+      - .claude/agents/performance-root.md
+  - id: relay-direction-to-owner
+    class: owner_dialogue
+    output: "Workflow 2: relay the direction report to the owner and pass the owner's answer back"
+  - id: search-root-hypothesis-experiment
+    class: main_author
+    output: "Workflow 3: grounded hypothesis and discriminating experiment assignment (branch, base, owner)"
+    step: search-root-hypothesis-experiment
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-parallelism-plan
+    class: main_author
+    output: "Roles and performance-root.md: parallelism choice from independent useful hypotheses versus coordination cost, and benchmark serialization"
+    step: search-root-parallelism-plan
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-dispatch-optimizers
+    class: helper
+    output: "Workflow 3: brief and run performance-optimizer agents in isolated owned worktrees and receive their measured reports"
+  - id: search-root-dispatch-state
+    class: hands_on
+    output: "performance-root.md lifecycle: record pending workers, bases, report paths and the Neon call id, then end the invocation with a nonfinal dispatch status"
+  - id: search-root-read-reports
+    class: hands_on
+    output: "performance-root.md lifecycle: on resume read the original report paths (and `neon wait` the pending Neon call)"
+  - id: search-root-join-select
+    class: main_author
+    output: "Workflow 3: join of results and select, integrate or revert decision preserving negative evidence"
+    step: search-root-join-select
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-integrate-revert
+    class: hands_on
+    output: "Workflow 3: carry out the chosen integration or revert through an assigned optimizer or authorized controller"
+  - id: search-root-stop-proposal
+    class: main_author
+    output: "Workflow 4: plateau or stop proposal"
+    step: search-root-stop-proposal
+    references:
+      - .claude/agents/performance-root.md
+      - .claude/skills/performance-engineering/templates/search-map.md
+  - id: search-root-blind-challenger
+    class: helper
+    output: "Workflow 4: brief a fresh performance-challenger with raw evidence only and receive its blind hypotheses"
+  - id: search-root-challenger-comparison
+    class: helper
+    output: "Workflow 4: give the proposal and map paths to the same challenger context and receive its comparison"
+  - id: search-root-challenge-disposition
+    class: main_author
+    output: "Workflow 4: disposition of challenger hypotheses (concrete vs generic) and judgment whether the review is valid or nonfinal"
+    step: search-root-challenge-disposition
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-cycle-count
+    class: main_author
+    output: "Workflow 5: judgment of how many completed valid cycles exist and whether arbitration is required"
+    step: search-root-cycle-count
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-arbiter
+    class: helper
+    output: "Workflow 5: brief a performance-arbiter with both sides' originals and receive its adjudication"
+  - id: search-root-continue-or-stop
+    class: main_author
+    output: "Workflow 5: decision to continue or make a provisional search-stop recommendation"
+    step: search-root-continue-or-stop
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-verifier
+    class: helper
+    output: "Workflow 6: brief a fresh performance-verifier on the candidate, map and dispositions and receive its verdict"
+  - id: search-root-reopen-after-fail
+    class: main_author
+    output: "Workflow 6: after a substantive Verifier FAIL, investigation and a bounded next experiment for the changed candidate (never re-review identical rejected source); an environment interruption of the review is nonfinal and the review is retried instead"
+    step: search-root-reopen-after-fail
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-recommendation
+    class: main_author
+    output: "Workflow 7: Root's recommendation (completion, plateau, budget termination, gaps) with validity limits and residual risks, stating the feasibility judgment (does the outcome look attainable, with uncertainty) separately from acceptance, sufficiency and stopping"
+    step: search-root-recommendation
+    references:
+      - .claude/agents/performance-root.md
+  - id: search-root-budget-accounting
+    class: hands_on
+    output: "Budget and performance-root.md: count actual optimizer, reviewer, consultation, failed and coordination costs with units"
+  - id: search-root-astra-consult
+    class: helper
+    output: "Budget and human decisions, hard tier (Root = performance-root): brief astra-strategic-advisor before a consequential, expensive or repeated-unknown-cause decision and receive its advice"
+  - id: astra-consult
+    class: helper
+    output: "Budget and human decisions, simple tier: User Root briefs astra-strategic-advisor before a consequential, expensive or repeated-unknown-cause decision and receives its advice"
+  - id: search-root-human-decision-options
+    class: main_author
+    output: "Budget and human decisions and performance-root.md, hard tier: concrete options with measured benefit, cost and risk for human-reserved tradeoffs (including evidence retention), sent to User Root"
+    step: search-root-human-decision-options
+    references:
+      - .claude/agents/performance-root.md
+  - id: human-decision-options
+    class: main_author
+    output: "Budget and human decisions, simple tier: User Root's own concrete options with measured benefit, cost and risk for human-reserved tradeoffs (including evidence retention); on the hard tier User Root relays the actor's options instead"
+    step: human-decision-options
+    references: []
+  - id: relay-human-decisions
+    class: owner_dialogue
+    output: "Relay the options and recommendation (User Root's on the simple tier, performance-root's on the hard tier) to the owner and pass the owner's choice back"
+  - id: conclude-report
+    class: main_author
+    output: "Workflow 7 and Output: final direction report (measurements with variation, review results, map location, gaps, Root's recommendation), keeping the four judgments separate including feasibility (does the outcome look attainable, with uncertainty)"
+    step: conclude-report
+    references: []
+  - id: user-root-acceptance
+    class: main_author
+    output: "Workflow 7: User Root's separate acceptance and termination judgment from the originals"
+    step: user-root-acceptance
+    references: []
+  - id: wiring-test
+    class: hands_on
+    output: "Output and verification: run python3 .claude/skills/performance-engineering/tests/test_role_wiring.py"

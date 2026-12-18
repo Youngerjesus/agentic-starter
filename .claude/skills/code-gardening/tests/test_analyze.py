@@ -1,0 +1,413 @@
+"""Focused execution tests; real-tool tests require the optional tool environment."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1]
+SCRIPT = SKILL / 'scripts' / 'analyze.py'
+FIXTURE = SKILL / 'fixtures' / 'portable'
+sys.path.insert(0, str(SKILL / 'scripts'))
+
+from python_tools import validate_pyright_overlay
+
+
+class AnalyzerTests(unittest.TestCase):
+    def test_generated_pyright_overlay_requires_exact_relative_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            file = root / 'input.py'
+            validate_pyright_overlay({'include': ['input.py']}, root, [file])
+            for config in ({'include': []}, {'include': [str(file)]}, {'include': ['different.py']}):
+                with self.assertRaises(ValueError):
+                    validate_pyright_overlay(config, root, [file])
+
+    def run_report(self, root, *args, env=None):
+        result = subprocess.run([sys.executable, str(SCRIPT), '--project-root', str(root),
+                                 '--scope', '.', *args], capture_output=True, text=True, env=env, check=False)
+        return result, json.loads(result.stdout)
+
+    def test_nested_invalid_detail_containers_are_explicit(self):
+        from analyze import query_detail
+        cases = [({'metrics': None}, {'function': 'f'}),
+                 ({'metrics': {'radon_cc': []}}, {'function': 'f'}),
+                 ({'tools': []}, {'rule': 'F401'}),
+                 ({'tools': {'radon': []}}, {'function': 'f'}),
+                 ({'tools': {'radon': {'results': []}}}, {'function': 'f'}),
+                 ({'tools': {'ruff_project': []}}, {'rule': 'F401'}),
+                 ({'tools': {'pyright': {'results': []}}}, {'rule': 'F401'})]
+        for report, filters in cases:
+            with self.subTest(report=report):
+                result = query_detail(report, **filters)
+                self.assertEqual(result['query_status'], 'malformed')
+                self.assertEqual((result['total_matching'], result['returned'], result['remaining']), (0, 0, 0))
+                self.assertEqual(result['matches'], [])
+                self.assertTrue(result['reason'])
+
+    def test_parsed_pyright_records_once_preserve_metadata_and_exact_query(self):
+        from analyze import query_detail
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            env = self.complete_fake_environment(root)
+            pyright = root / 'bin' / 'pyright'
+            body = pyright.read_text().replace('"generalDiagnostics": []', '"version": "actual-version", "time": "actual-time", "generalDiagnostics": [{"file": "input.py", "rule": "reportExample", "severity": "error", "message": "real metadata", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}}}]')
+            pyright.write_text(body)
+            result, compact = self.run_report(root, env=env)
+            self.assertEqual(result.returncode, 0)
+            detail = json.loads(Path(compact['detail_location']).read_text())
+            tool = detail['tools']['pyright']
+            self.assertEqual(tool['raw_stdout'], '')
+            self.assertNotIn('generalDiagnostics', tool['results'])
+            self.assertEqual(tool['results']['version'], 'actual-version')
+            self.assertEqual(tool['results']['time'], 'actual-time')
+            self.assertEqual(tool['results']['summary']['filesAnalyzed'], 1)
+            raw = [d['raw'] for d in detail['diagnostics'] if d['tool'] == 'pyright']
+            self.assertEqual(len(raw), 1)
+            queried = query_detail(detail, rule='reportExample', limit=1)
+            self.assertEqual((queried['total_matching'], queried['returned'], queried['remaining']), (1, 1, 0))
+            self.assertEqual(queried['matches'][0]['raw'], raw[0])
+
+    def test_malformed_ruff_stdout_retained_once_per_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            env = self.fake_environment(root, 'import sys; print("fake version" if "--version" in sys.argv else "MALFORMED_RUFF_PAYLOAD")\n')
+            result, compact = self.run_report(root, env=env)
+            self.assertEqual(result.returncode, 2)
+            detail = json.loads(Path(compact['detail_location']).read_text())
+            for name in ('ruff_project', 'ruff_structure'):
+                tool = detail['tools'][name]
+                self.assertEqual(tool['status'], 'malformed')
+                self.assertEqual(tool['raw_stdout'], 'MALFORMED_RUFF_PAYLOAD\n')
+                self.assertNotIn('results', tool)
+
+    def test_default_detail_survives_owned_temporary_directory_teardown(self):
+        from unittest.mock import patch
+        from analyze import default_detail_path
+        with tempfile.TemporaryDirectory() as directory:
+            owned = Path(directory)
+            root = owned / 'project'
+            root.mkdir()
+            with patch('tempfile.gettempdir', return_value=str(owned)):
+                detail = default_detail_path(root, owned / 'compact.json')
+            self.assertFalse(detail.resolve().is_relative_to(owned.resolve()))
+            self.assertFalse(detail.resolve().is_relative_to(root.resolve()))
+
+    def test_default_detail_uses_writable_os_temp_outside_caller_cleanup(self):
+        from analyze import default_detail_path
+        with tempfile.TemporaryDirectory() as directory:
+            caller = Path(directory)
+            source = caller / 'project'
+            source.mkdir()
+            detail = default_detail_path(source, caller / 'compact.json')
+            self.assertTrue(detail.resolve().is_relative_to(Path('/tmp').resolve()))
+            self.assertFalse(detail.resolve().is_relative_to(caller.resolve()))
+            detail.parent.mkdir(parents=True, exist_ok=True)
+            with detail.open('x') as destination:
+                destination.write('retained details')
+        self.assertFalse(caller.exists())
+        self.assertEqual(detail.read_text(), 'retained details')
+
+    def test_hidden_inventory_and_missing_tools_are_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '.claude').mkdir()
+            (root / '.claude' / 'hidden.py').write_text('x = 1\n')
+            env = dict(os.environ, PATH=directory)
+            result, report = self.run_report(root, env=env)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['selected_files'], ['.claude/hidden.py'])
+            self.assertEqual(report['execution_status'], 'incomplete')
+            self.assertTrue(all(t['status'] == 'missing' for t in report['tools'].values()))
+
+    def test_zero_input_is_not_clean(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, report = self.run_report(directory)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['execution_status'], 'incomplete')
+            self.assertTrue(report['inventory_errors'])
+
+    def fake_environment(self, root, body):
+        bin_path = root / 'bin'
+        bin_path.mkdir()
+        tool = bin_path / 'ruff'
+        tool.write_text('#!' + sys.executable + '\n' + body)
+        tool.chmod(0o755)
+        return dict(os.environ, PATH=str(bin_path))
+
+    def complete_fake_environment(self, root):
+        body = '''import json, os, sys
+from pathlib import Path
+name = Path(sys.argv[0]).name
+if "--version" in sys.argv:
+    collision = os.environ.get("GARDEN_TEST_OUTPUT_COLLISION")
+    if collision and not Path(collision).exists():
+        Path(collision).write_bytes(b"concurrent user bytes")
+    print(name + " 1.0")
+elif name == "ruff" and "--show-files" in sys.argv:
+    print("\\n".join(arg for arg in sys.argv[1:] if arg.endswith(".py")))
+elif name == "ruff" and "--show-settings" in sys.argv:
+    print("fixture project settings")
+elif name == "ruff":
+    print("[]")
+elif name == "radon":
+    print("{}")
+else:
+    config = json.loads(Path(sys.argv[sys.argv.index("--project") + 1]).read_text())
+    print(json.dumps({"summary": {"filesAnalyzed": len(config["include"])}, "generalDiagnostics": []}))
+'''
+        env = self.fake_environment(root, body)
+        for name in ('radon', 'pyright'):
+            tool = root / 'bin' / name
+            tool.write_text('#!' + sys.executable + '\n' + body)
+            tool.chmod(0o755)
+        return env
+
+    def test_existing_output_preserved_on_complete_and_incomplete_routes(self):
+        for route in ('complete', 'incomplete'):
+            for kind in ('yaml', 'json', 'symlink'):
+                with self.subTest(route=route, kind=kind), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    source = root / 'input.py'
+                    source.write_bytes(b'x = 1\n')
+                    target = root / ('review-state.yml' if kind == 'yaml' else 'settings.json')
+                    original = b'configuration: preserved\n' if kind == 'yaml' else b'{"owned": "user"}\n'
+                    target.write_bytes(original)
+                    output = root / 'report-link.json' if kind == 'symlink' else target
+                    if kind == 'symlink':
+                        output.symlink_to(target.name)
+                        link_before = os.readlink(output)
+                    env = self.complete_fake_environment(root)
+                    if route == 'complete':
+                        completed, completed_report = self.run_report(root, env=env)
+                        self.assertEqual(completed.returncode, 0)
+                        self.assertEqual(completed_report['execution_status'], 'complete')
+                    extra = ['--scope', 'missing'] if route == 'incomplete' else []
+                    result = subprocess.run([sys.executable, str(SCRIPT), '--project-root', str(root),
+                                             '--scope', '.', '--output', str(output), *extra],
+                                            capture_output=True, text=True, env=env, check=False)
+                    self.assertEqual(target.read_bytes(), original)
+                    self.assertEqual(source.read_bytes(), b'x = 1\n')
+                    if kind == 'symlink':
+                        self.assertTrue(output.is_symlink())
+                        self.assertEqual(os.readlink(output), link_before)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(json.loads(result.stdout)['execution_status'], 'incomplete')
+                    self.assertTrue(json.loads(result.stdout)['output_error'])
+                    self.assertNotIn('Traceback', result.stderr)
+
+    def test_exclusive_output_creation_preserves_concurrent_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            output = root / 'report.json'
+            env = self.complete_fake_environment(root)
+            env['GARDEN_TEST_OUTPUT_COLLISION'] = str(output)
+            result = subprocess.run([sys.executable, str(SCRIPT), '--project-root', str(root), '--scope', '.',
+                                     '--output', str(output)], capture_output=True, text=True, env=env, check=False)
+            self.assertEqual(output.read_bytes(), b'concurrent user bytes')
+            self.assertEqual(result.returncode, 2)
+            report = json.loads(result.stdout)
+            self.assertEqual(report['execution_status'], 'incomplete')
+            self.assertTrue(report['output_error'])
+            self.assertTrue(all(tool['status'] == 'complete' for tool in report['tools'].values()))
+            self.assertNotIn('Traceback', result.stderr)
+
+    def test_fresh_report_output_created_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'input.py'
+            source.write_bytes(b'x = 1\n')
+            output = root / 'reports' / 'fresh.json'
+            env = self.complete_fake_environment(root)
+            result = subprocess.run([sys.executable, str(SCRIPT), '--project-root', str(root), '--scope', '.',
+                                     '--output', str(output)], capture_output=True, text=True, env=env, check=False)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(json.loads(output.read_text())['execution_status'], 'complete')
+            self.assertEqual(source.read_bytes(), b'x = 1\n')
+
+    def test_malformed_tool_output_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            env = self.fake_environment(root, 'print("not json")\n')
+            result, report = self.run_report(root, env=env)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['tools']['ruff_project']['status'], 'malformed')
+            self.assertTrue(any(item['classification'] == 'indeterminate'
+                                for item in report['diagnostics']))
+
+    def test_tool_execution_failure_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            env = self.fake_environment(root, 'import sys; print("failure", file=sys.stderr); sys.exit(3)\n')
+            result, report = self.run_report(root, env=env)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['tools']['ruff_project']['status'], 'failed')
+            self.assertIn('failure', report['tools']['ruff_project']['raw_stderr'])
+
+    def wait_until_gone(self, pid, timeout=60):
+        """Poll until the process no longer runs (absent or zombie); generous bound for loaded hosts."""
+        deadline = time.monotonic() + timeout
+        while True:
+            state = subprocess.run(['/bin/ps', '-p', str(pid), '-o', 'stat='],
+                                   capture_output=True, text=True, timeout=30)
+            status = state.stdout.strip()
+            if not status or status.startswith('Z') or time.monotonic() >= deadline:
+                return status
+            time.sleep(0.02)
+
+    def test_whole_deadline_terminates_descendant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            marker = root / 'escaped-child'
+            child_pid = root / 'child.pid'
+            # The child publishes its pid atomically, then would escape by touching the marker after 30 s,
+            # well after the 5 s whole-run deadline, so a loaded host cannot race cleanup against it.
+            child = ('import os, time; from pathlib import Path; '
+                     'Path(' + repr(str(child_pid) + '.tmp') + ').write_text(str(os.getpid())); '
+                     'os.replace(' + repr(str(child_pid) + '.tmp') + ', ' + repr(str(child_pid)) + '); '
+                     'time.sleep(30); Path(' + repr(str(marker)) + ').touch()')
+            body = ('import subprocess, sys, time\nfrom pathlib import Path\n'
+                    'subprocess.Popen([sys.executable, "-c", ' + repr(child) + '])\n'
+                    'while not Path(' + repr(str(child_pid)) + ').exists(): time.sleep(0.01)\n'
+                    'print("launched child", flush=True)\ntime.sleep(300)\n')
+            env = self.fake_environment(root, body)
+            started = time.monotonic()
+            result, report = self.run_report(root, '--timeout', '5', env=env)
+            # The tool would sleep 300 s; this bound only guards against a hang.
+            self.assertLess(time.monotonic() - started, 120)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['metrics']['timeout_seconds'], 5)
+            # The version call used up the whole 5 s budget, so the later call is refused without running;
+            # a per-call or ignored deadline would run it instead.
+            self.assertEqual(report['tools']['ruff_project']['status'], 'timeout')
+            self.assertEqual(report['tools']['ruff_project']['error'], 'Whole-run deadline exhausted')
+            version = report['tools']['ruff_project']['version_execution']
+            self.assertEqual(version['status'], 'timeout')
+            self.assertIn('launched child', version['raw_stdout'])
+            # A surviving child would touch the marker before exiting; a killed one never does.
+            status = self.wait_until_gone(int(child_pid.read_text()))
+            self.assertTrue(not status or status.startswith('Z'), status)
+            self.assertFalse(marker.exists(), 'Tool child escaped whole-run timeout cleanup')
+
+    def test_output_cannot_overwrite_source_or_config(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'input.py'
+            source.write_text('x = 1\n')
+            for protected in (source, root / 'pyrightconfig.json', root / 'pyproject.toml',
+                              root / 'configuration.yaml', root / 'configuration.yml'):
+                result, report = self.run_report(root, '--output', str(protected))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn('overwrite', report['inventory_errors'][0])
+            self.assertEqual(source.read_text(), 'x = 1\n')
+
+    def test_parent_termination_cleans_active_tool_descendant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'input.py').write_text('x = 1\n')
+            ready = root / 'ready'
+            escaped = root / 'escaped'
+            child_ready = root / 'child-ready'
+            trigger = root / 'after-termination'
+            child = ('import os, time\nfrom pathlib import Path\n'
+                     'Path(' + repr(str(child_ready) + '.tmp') + ').write_text(str(os.getpid()))\n'
+                     'os.replace(' + repr(str(child_ready) + '.tmp') + ', ' + repr(str(child_ready)) + ')\n'
+                     'deadline = time.monotonic() + 120\n'
+                     'while not Path(' + repr(str(trigger)) + ').exists() and time.monotonic() < deadline:\n'
+                     '    time.sleep(0.01)\n'
+                     'if Path(' + repr(str(trigger)) + ').exists():\n'
+                     '    Path(' + repr(str(escaped)) + ').touch()\n')
+            body = ('import subprocess, sys, time\nfrom pathlib import Path\n'
+                    'if "--version" in sys.argv: print("fake 1"); sys.exit(0)\n'
+                    'subprocess.Popen([sys.executable, "-c", ' + repr(child) + '])\n'
+                    'Path(' + repr(str(ready)) + ').touch()\ntime.sleep(30)\n')
+            env = self.fake_environment(root, body)
+            process = subprocess.Popen([sys.executable, str(SCRIPT), '--project-root', str(root),
+                                        '--scope', '.'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            deadline = time.monotonic() + 60
+            while not child_ready.exists() and process.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertTrue(ready.exists())
+            self.assertTrue(child_ready.exists())
+            process.terminate()
+            process.communicate(timeout=60)
+            # A surviving descendant sees the trigger and writes `escaped` before exiting.
+            trigger.touch()
+            status = self.wait_until_gone(int(child_ready.read_text()))
+            self.assertTrue(not status or status.startswith('Z'), status)
+            self.assertFalse(escaped.exists(), 'Tool descendant survived analyzer termination')
+
+    @unittest.skipUnless(os.environ.get('GARDEN_REAL_TOOLS'), 'opt-in actual tool execution')
+    def test_explicit_pyright_exclusion_preserved_and_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'keep.py').write_text('x: int = 1\n')
+            (root / 'skip.py').write_text('x: int = "bad"\n')
+            (root / 'pyrightconfig.json').write_text('{"exclude": ["skip.py"]}')
+            result, report = self.run_report(root)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report['tools']['pyright']['coverage']['observed_files_analyzed'], 1)
+            self.assertNotIn('exclude', report['tools']['pyright']['settings']['effective_overlay'])
+            self.assertEqual(report['tools']['pyright']['status'], 'incomplete')
+            (root / 'pyrightconfig.json').write_text('{// accepted JSONC\n"typeCheckingMode": "strict"}')
+            result, report = self.run_report(root)
+            self.assertEqual(result.returncode, 2)
+            self.assertTrue(report['tools']['pyright']['settings']['configuration_root_uncertainty'])
+
+    @unittest.skipUnless(os.environ.get('GARDEN_REAL_TOOLS'), 'opt-in actual tool execution')
+    def test_actual_class_denominator_and_project_import_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'prices.py').write_text('def price() -> int:\n    return 2\n')
+            (root / 'consumer.py').write_text('from prices import price\nclass Shop:\n'
+                                             '    def buy(self) -> int:\n'
+                                             '        def get_price() -> int:\n            return price()\n'
+                                             '        return get_price()\n')
+            result, report = self.run_report(root)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(report['metrics']['radon_cc']['function_count'], 3)
+            self.assertFalse(any(item.get('rule') == 'reportMissingImports'
+                                 for item in report['diagnostics']))
+            nested = root / 'other'
+            nested.mkdir()
+            (nested / 'more.py').write_text('def more() -> int:\n    return 3\n')
+            result, report = self.run_report(root, '--scope', str(nested), '--scope', str(root / 'prices.py'))
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(report['selected_file_count'], 3)
+            overlay = report['tools']['pyright']['settings']['effective_overlay']
+            self.assertTrue(all(not Path(item).is_absolute() for item in overlay['include']))
+            self.assertGreaterEqual(report['tools']['pyright']['coverage']['observed_files_analyzed'], 3)
+
+    @unittest.skipUnless(os.environ.get('GARDEN_REAL_TOOLS'), 'opt-in actual tool execution')
+    def test_actual_portable_tools_and_project_config(self):
+        result, report = self.run_report(FIXTURE, '--deep', 'pyan3', '--deep', 'grimp',
+                                         '--package', 'samplepkg', '--timeout', '45')
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn('.claude/hidden.py', report['selected_files'])
+        self.assertEqual(report['execution_status'], 'complete')
+        self.assertEqual(report['tools']['ruff_project']['results'], [])
+        detail = json.loads(Path(report['detail_location']).read_text())
+        self.assertTrue(any(item.get('tool') == 'pyright' and 'raw' in item for item in detail['diagnostics']))
+        self.assertGreaterEqual(report['tools']['pyright']['coverage']['observed_files_analyzed'], 3)
+        self.assertEqual(report['tools']['grimp']['results']['dependency_paths'][0]['shortest_chain'],
+                         ['samplepkg', 'samplepkg.worker'])
+        self.assertTrue(report['tools']['pyan3']['raw_stdout'])
+        self.assertIn('samplepkg.worker', report['tools']['grimp']['results']['modules'])
+        self.assertEqual(report['metrics']['radon_cc']['function_count'], 3)
+        self.assertEqual(sum(report['metrics']['radon_cc']['bands'].values()), 3)
+        self.assertTrue(all(d['classification'] == 'complexity_structure_warning'
+                            for d in report['diagnostics']))
+
+
+if __name__ == '__main__':
+    unittest.main()

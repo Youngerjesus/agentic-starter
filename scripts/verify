@@ -1,0 +1,400 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# pyenv picks the version from the current folder's .python-version, so resolve it from the repository root
+cd "$repo_root"
+if [ -z "${PYTHON:-}" ]; then
+  if command -v pyenv >/dev/null 2>&1 && PYTHON="$(pyenv which python3 2>/dev/null)"; then
+    :
+  else
+    PYTHON="python3"
+  fi
+fi
+
+usage() {
+  printf '%s\n' "Usage: scripts/verify [--codex-tooling|--claude-tooling|--external]
+       scripts/verify --focus PATH[::NODE] ...    Offline app tests only, no sample
+       scripts/verify --regression [--fast [--module NAME]... [--requirement FOLDER]...]
+       scripts/verify --regression (--replay RUN | --recheck RUN)
+
+  no option         Fast, offline everyday completion checks
+  --regression      Complete application offline regression checks
+  --fast            Sample 10% of individual tests, rounded up
+  --module NAME     With --fast, include every test for this module
+  --requirement FOLDER
+                    With --fast, run this full requirement folder's tests as well
+  --replay RUN      Repeat the selection recorded in an earlier run
+  --recheck RUN     Execute failed and unverified tests from an earlier run
+  RUN               Run ID, run directory, or path to its result.json
+
+  Example: scripts/verify --regression --fast --module example
+  Tests of the macOS sandbox remain in the draw. If a selected test requires
+  an unavailable sandbox, the run reports it as unverified and exits nonzero.
+  Regression returns exit 3 for common check or pytest execution errors.
+  --codex-tooling   Offline checks for inherited Codex workflow tooling
+  --claude-tooling  Offline checks for the Claude Code workflow tooling
+  --external        Configured sandbox and network integration checks"
+}
+
+mode="fast"
+if (( $# > 1 )) && [[ "$1" != "--regression" && "$1" != "--focus" ]]; then
+  echo "error: choose exactly one verification mode" >&2
+  usage >&2
+  exit 2
+fi
+
+if (( $# >= 1 )); then
+  case "$1" in
+    --focus)
+      mode="targeted"
+      shift
+      if (( $# == 0 )); then echo "error: --focus requires an offline app test path" >&2; exit 2; fi
+      for target in "$@"; do
+        case "$target" in
+          ""|-*|@*|/*) echo "error: invalid focus target: $target" >&2; exit 2 ;;
+        esac
+      done
+      unset PYTHONPATH PYTEST_ADDOPTS PYTEST_PLUGINS
+      ;;
+    --regression)
+      mode="regression"
+      shift
+      if (( $# == 1 )) && [[ "$1" == "-h" || "$1" == "--help" ]]; then
+        usage
+        exit 0
+      fi
+      for option in "$@"; do
+        case "$option" in
+          --focus|--focus=*|--regression|--codex-tooling|--claude-tooling|--external)
+            echo "error: choose exactly one verification mode" >&2
+            usage >&2
+            exit 2
+            ;;
+        esac
+      done
+      ;;
+    --codex-tooling) mode="codex-tooling" ;;
+    --claude-tooling) mode="claude-tooling" ;;
+    --external) mode="external" ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "error: unknown verification mode: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+fi
+
+run_fast_checks() {
+  git diff --check
+}
+
+run_neon_import_contract() {
+  "$PYTHON" -m pytest .claude/skills/neon-mode/tests/test_import_contract.py -q -p no:cacheprovider -o addopts=
+}
+
+# 038 AC-008: `.agents/skills` (read by agy and Codex) holds one link per `.codex`-only skill; agy reads the rest
+# from `.claude/skills` through `.agents/skills.json`. A new or removed `.codex`-only skill fails here until
+# scripts/dev/sync_agents_skills.py runs.
+run_agents_skills_check() {
+  "$PYTHON" tests/dev/test_agents_skills_links.py
+}
+
+# Module READMEs (owner 2026-12-13, docs/rules/repo-layout.md): every top-level src/ module has a README.md with the
+# eight sections and a line in src/README.md, and their backtick repository paths exist. The test file runs
+# scripts/dev/check_src_readmes.py on fake repositories and on this one. In the fast and regression modes.
+run_src_readmes_check() {
+  "$PYTHON" tests/dev/test_check_src_readmes.py
+}
+
+run_codex_tooling_checks() {
+  # Every check is an independent process, so they run side by side (run_concurrently is defined below
+  # and resolved at call time). The two long suites start first and split their tests over pytest-xdist workers.
+  local cpus
+  cpus="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+  export VERIFY_WORKER_BUDGET="${VERIFY_WORKER_BUDGET:-$(( cpus / 2 > 0 ? cpus / 2 : 1 ))}"
+  run_concurrently \
+    '"$PYTHON" .codex/skills/codex-agy-teamwork/tests/verify.py' \
+    '"$PYTHON" tests/codex/verify_skill_test_suites.py' \
+    'PYTEST_ADDOPTS="-o addopts=" "$PYTHON" -m pytest tests/verification -q' \
+    '"$PYTHON" tests/codex/verify_artifact_diff_policy.py' \
+    '"$PYTHON" tests/codex/verify_agent_model_policy.py' \
+    '"$PYTHON" tests/codex/verify_context_proportional_reviewer_policy.py' \
+    '"$PYTHON" tests/codex/verify_evaluation_contract_gate.py' \
+    '"$PYTHON" tests/codex/verify_evaluation_contract_obligations.py' \
+    '"$PYTHON" tests/codex/verify_evaluation_gate_separation.py' \
+    '"$PYTHON" tests/codex/verify_evaluation_adapter_v2.py' \
+    '"$PYTHON" tests/codex/verify_worktree_path_policy.py' \
+    '"$PYTHON" tests/codex/verify_worktree_preflight.py' \
+    '"$PYTHON" tests/codex/verify_removed_artifact_contract.py' \
+    '"$PYTHON" tests/codex/verify_requirement_stress_questioner_skill_contract.py' \
+    '"$PYTHON" tests/codex/verify_requirement_stress_questioner_output_validator.py' \
+    '"$PYTHON" .codex/skills/requirement-clarifier/tests/test_review_obligations.py' \
+    '"$PYTHON" tests/codex/verify_gstack_skill_contracts.py' \
+    '"$PYTHON" tests/codex/verify_gbrain_protocol_skill_contract.py' \
+    '"$PYTHON" tests/codex/verify_skill_lifecycle_pack.py' \
+    '"$PYTHON" tests/codex/verify_subagent_lifecycle.py' \
+    '"$PYTHON" .codex/skills/systematic-debugging/tests/test_hierarchical_orchestration.py' \
+    '"$PYTHON" .codex/skills/finding-arbitration/tests/test_finding_arbitration.py' \
+    '"$PYTHON" tests/codex/verify_visual_qa_skill_contract.py' \
+    '"$PYTHON" tests/codex/verify_verify_modes.py' \
+    '"$PYTHON" .codex/skills/skillpack-check/tests/test_skillpack_check.py' \
+    '"$PYTHON" tests/codex/verify_codex_review_skill.py' \
+    '"$PYTHON" .codex/skills/codex-review/scripts/quality_report.py'
+}
+
+# Keep each invocation private, including interrupted runs. Tests supply their own output root.
+start_logs() {
+  local base="${VERIFY_REGRESSION_OUTPUT_DIR:-}" status
+  local hint="VERIFY_REGRESSION_OUTPUT_DIR에 쓰기 가능한 폴더를 지정하세요."
+  if [[ -z "$base" ]]; then
+    if [[ -z "${HOME:-}" ]]; then
+      echo "[verify] HOME이 없어 로그를 저장할 수 없습니다. $hint" >&2
+      return 1
+    fi
+    base="$HOME/.local/share/codex-template/verification"
+  fi
+  base="$base/$(date +%F)"
+  mkdir -p "$base" && log_dir="$(mktemp -d "$base/$mode.XXXXXXXX")" || {
+    status=$?
+    echo "[verify] 로그 폴더 생성 실패 ($base). $hint" >&2
+    return "$status"
+  }
+  echo "[verify] logs=$log_dir"
+}
+
+show_failure() {
+  echo "[verify] FAILED (exit $1): $2 [$3]" >&2
+  # Prefer the test ID and exception over captured test output and progress.
+  "$PYTHON" -I -S -c \
+'import re
+import sys
+
+test = cause = pytest_error = counts = first = ""
+with open(sys.argv[1], encoding="utf-8", errors="replace") as log:
+    for raw in log:
+        line = raw.rstrip("\n")
+        if not test and line.startswith(("FAILED ", "ERROR ", "FAIL: ", "ERROR: ")):
+            test = line
+        if not pytest_error and line.startswith("E "):
+            pytest_error = line
+        if not cause and re.match(r"E +|[^ ]*(Error|Exception): |fatal: |error: |.*:[0-9]+: ", line):
+            cause = line
+        if re.search(r"\b[0-9]+ (failed|passed|errors?|skipped)(,| in )", line):
+            counts = line
+        if not first and line.strip() and not re.fullmatch(r"[.FsxE =_-]+(\[.*)?", line):
+            first = line
+cause = pytest_error or cause
+for line in dict.fromkeys((test, cause, "" if test or cause else first, counts)):
+    if line:
+        brief = line if len(line) <= 240 else line[:237] + "..."
+        sys.stdout.buffer.write((brief + "\n").encode("utf-8"))' "$3" >&2 || echo "[verify] failure formatter failed (exit $?), see $3" >&2
+}
+
+run_logged() {
+  local log="$log_dir/$1.log" rc
+  if "$@" >"$log" 2>&1; then
+    return 0
+  else
+    rc=$?
+    show_failure "$rc" "$1" "$log"
+    if [[ "$mode" == fast ]]; then
+      echo "[verify] total: $count ok, 1 failed exit=$rc" >&2
+    fi
+    return "$rc"
+  fi
+}
+
+# The job reports failure itself, independently of the parent's wait order (also on Bash 3.2).
+# Keep the first detailed notice bounded even when a shared dependency breaks every check.
+parallel_check() {
+  local index="$1" command="$2" log="$log_dir/$1.log" rc slot
+  rc=0
+  eval "$command" >"$log" 2>&1 || rc=$?
+  # One append per completion, even while the parent waits on an earlier PID.
+  printf '%s.log exit=%s %s\n' "$index" "$rc" "$command" >>"$log_dir/checks.txt" || return 1
+  if (( rc != 0 )); then
+    for slot in 1 2 3 4 5 6 7 8; do
+      if (set -C; echo "$index" >"$log_dir/failure-$slot") 2>/dev/null; then
+        if (( slot == 1 )); then show_failure "$rc" "$command" "$log"
+        elif (( slot == 8 )); then echo "[verify] 이후 실패 포함 실시간 결과: $log_dir/checks.txt" >&2
+        else echo "[verify] FAILED (exit $rc): $command [$index.log]" >&2; fi
+        break
+      fi
+    done
+  fi
+  return "$rc"
+}
+
+run_concurrently() {
+  local status=0 index=0 command ok=0 failed=0 started="$SECONDS"
+  local requested=$# spawn_err
+  local -a pids=()
+  # Only the CLI owns an existing directory shared with its fast checks.
+  if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    local log_dir
+    start_logs || return $?
+  fi
+  trap 'stop_checks INT 2' INT
+  trap 'stop_checks TERM 15' TERM
+  trap 'stop_checks HUP 1' HUP
+  # Bash 3.2 can skip the entire block on redirection failure despite errexit.
+  # Keep child notices live on the original stderr, and replay parent warnings
+  # synchronously without a pipe that can disappear during signal cleanup.
+  spawn_err="$log_dir/spawn.err"
+  {
+    if set -m; then
+      for command in "$@"; do
+        parallel_check "$index" "$command" 2>&0 </dev/null &
+        pids+=("$!")
+        index=$(( index + 1 ))
+      done
+      set +m || status=1
+    else
+      status=1
+    fi
+  } 0>&2 2>"$spawn_err" || status=1
+  if [[ ! -f "$spawn_err" ]]; then
+    echo "[verify] missing spawn log: $spawn_err" >&2
+    status=1
+  elif ! LC_ALL=C sed -E '/^\[[0-9]+\][+ -]+(Done|Exit +[0-9]+) +parallel_check /d' "$spawn_err" >&2; then
+    status=1
+    echo "[verify] spawn formatter failed, see $spawn_err" >&2
+    cat "$spawn_err" >&2 || true
+  fi
+  local launched="$index"
+  for (( index = 0; index < launched; index++ )); do
+    if wait "${pids[$index]}"; then
+      ok=$(( ok + 1 ))
+    else
+      status=1
+      failed=$(( failed + 1 ))
+    fi
+  done
+  if (( ! requested || launched != requested || ok + failed != requested )); then
+    echo "[verify] requested=$requested launched=$launched finished=$((ok + failed))" >&2
+    status=1
+  fi
+  echo "[verify] total: ${ok} ok, ${failed} failed of ${requested} checks in $(( SECONDS - started ))s exit=$status"
+  trap - INT TERM HUP
+  return "$status"
+}
+
+# Trap handler for run_concurrently (uses its log_dir). The shell's job list includes a check started
+# just before the signal arrived. Sends the signal to every check's process group, then SIGTERM after
+# 3 s and SIGKILL after 10 s to any group still alive, and exits 128 + the signal number.
+stop_checks() {
+  local name="$1" number="$2" groups pid tick signal alive
+  trap '' INT TERM HUP
+  echo "[verify] received SIG$name; stopping the running checks" >&2
+  groups="$(jobs -p)"
+  for tick in $(seq 1 100); do
+    case "$tick" in 1) signal="$name" ;; 30) signal=TERM ;; 100) signal=KILL ;; *) signal="" ;; esac
+    alive=0
+    for pid in $groups; do
+      if kill -0 -- "-$pid" 2>/dev/null; then
+        alive=1
+        if [[ -n "$signal" ]]; then kill -"$signal" -- "-$pid" 2>/dev/null || true; fi
+      fi
+    done
+    (( alive )) || break
+    sleep 0.1
+  done
+  wait 2>/dev/null || true
+  exit "$((128 + number))"
+}
+
+run_claude_tooling_checks() {
+  # Every check is an independent process, so they run side by side. The two long
+  # suites start first and split their tests over pytest-xdist workers.
+  local cpus
+  cpus="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+  export VERIFY_WORKER_BUDGET="${VERIFY_WORKER_BUDGET:-$(( cpus / 2 > 0 ? cpus / 2 : 1 ))}"
+  run_concurrently \
+    '"$PYTHON" .claude/skills/claude-agy-teamwork/tests/verify.py' \
+    '"$PYTHON" tests/claude/verify_skill_test_suites.py' \
+    'PYTEST_ADDOPTS="-o addopts=" "$PYTHON" -m pytest tests/verification -q' \
+    '"$PYTHON" tests/claude/verify_artifact_diff_policy.py' \
+    '"$PYTHON" .claude/skills/performance-engineering/tests/test_role_wiring.py' \
+    '"$PYTHON" tests/claude/verify_agent_model_policy.py' \
+    '"$PYTHON" tests/claude/verify_evaluation_contract_obligations.py' \
+    '"$PYTHON" tests/claude/verify_evaluation_gate_separation.py' \
+    '"$PYTHON" tests/claude/verify_evaluation_adapter_v2.py' \
+    '"$PYTHON" tests/claude/verify_worktree_path_policy.py' \
+    '"$PYTHON" tests/claude/verify_worktree_preflight.py' \
+    '"$PYTHON" tests/claude/verify_removed_artifact_contract.py' \
+    '"$PYTHON" tests/claude/verify_requirement_stress_questioner_skill_contract.py' \
+    '"$PYTHON" tests/claude/verify_requirement_stress_questioner_output_validator.py' \
+    '"$PYTHON" tests/claude/verify_gstack_skill_contracts.py' \
+    '"$PYTHON" tests/claude/verify_gbrain_protocol_skill_contract.py' \
+    '"$PYTHON" tests/claude/verify_subagent_lifecycle.py' \
+    '"$PYTHON" .claude/skills/systematic-debugging/tests/test_hierarchical_orchestration.py' \
+    '"$PYTHON" .claude/skills/finding-arbitration/tests/test_finding_arbitration.py' \
+    '"$PYTHON" tests/claude/verify_verify_modes.py' \
+    '"$PYTHON" .claude/skills/skillpack-check/tests/test_skillpack_check.py' \
+    '"$PYTHON" .claude/skills/skillpack-harvest/tests/test_skillpack_harvest.py' \
+    '"$PYTHON" tests/claude/verify_claude_review_skill.py' \
+    '"$PYTHON" .claude/skills/claude-review/scripts/quality_report.py'
+}
+
+run_external_checks() {
+  # Add sandbox or network integration commands here. Never target production by default.
+  echo "[verify] no external checks configured"
+}
+
+# Regression variants run side by side. Descriptor 9 holds each run's lock while the entry point or guardian
+# is alive. The guardian closes it before starting pytest. A caller-supplied worker budget is preserved.
+share_worker_budget() {
+  local folder="${VERIFY_REGRESSION_RUNS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/codex-template/verify-regression-runs}"
+  local registration runs cpus base
+  unset VERIFY_REGRESSION_RUN_FILE
+  if ! mkdir -p "$folder" 2>/dev/null || ! registration="$(mktemp "$folder/.verify-regression-run-XXXXXXXXXX" 2>/dev/null)"; then
+    echo "[verify] 동시 실행 폴더를 쓸 수 없어 혼자 도는 것으로 봅니다: $folder" >&2
+    return 0
+  fi
+  exec 9<>"$registration"
+  export VERIFY_REGRESSION_RUN_FILE="$registration"
+  runs="$("$PYTHON" "$repo_root/scripts/verification/regression_runs.py" --fd 9 --file "$registration")" || runs=1
+  if ! [[ "$runs" =~ ^[0-9]+$ ]] || (( runs < 2 )); then return 0; fi
+  if [[ -n "${VERIFY_WORKER_BUDGET:-}" ]]; then
+    echo "[verify] 다른 회귀 $(( runs - 1 ))개와 함께 돕니다(워커 수는 지정값 $VERIFY_WORKER_BUDGET 그대로)"
+    return 0
+  fi
+  cpus="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+  base="${VERIFY_WORKER_BUDGET:-$(( cpus / 2 > 0 ? cpus / 2 : 1 ))}"
+  export VERIFY_WORKER_BUDGET=$(( base / runs > 0 ? base / runs : 1 ))
+  echo "[verify] 다른 회귀 $(( runs - 1 ))개와 함께 돌아 워커를 ${base}개에서 ${VERIFY_WORKER_BUDGET}개로 나눕니다"
+}
+
+# Sourcing this file (as its tests do) only defines the functions above; it runs no checks.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
+
+echo "[verify] mode=$mode"
+if [[ "$mode" == "targeted" ]]; then
+  exec "$PYTHON" -m scripts.verification.regression_entry --focus "$@"
+fi
+if [[ "$mode" == "regression" ]]; then
+  share_worker_budget
+  exec "$PYTHON" -m scripts.verification.regression_entry "$@"
+fi
+start_logs
+count=0
+run_logged run_fast_checks 9>&-
+
+case "$mode" in
+  fast)
+    count=1
+    for check in run_neon_import_contract run_agents_skills_check run_src_readmes_check; do
+      run_logged "$check"
+      count=$(( count + 1 ))
+    done
+    echo "[verify] total: $count ok, 0 failed exit=0" ;;
+  codex-tooling) run_codex_tooling_checks ;;
+  claude-tooling) run_claude_tooling_checks ;;
+  external) run_external_checks ;;
+esac

@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReviewFindingLedgerSchemaV2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "reviewer_type",
+    "review_tier",
+    "scope",
+    "disposition",
+    "evaluated_invariants_count",
+    "passed_invariants_count",
+    "findings",
+    "audit_timestamp"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["review-finding-v2"]
+    },
+    "reviewer_type": {
+      "type": "string",
+      "enum": [
+        "hypothesis-mechanism-and-falsification-reviewer",
+        "econometric-and-microstructure-auditor",
+        "differential-privacy-and-leakage-auditor",
+        "concurrency-and-lock-safety-reviewer",
+        "shortcut-and-adversarial-gatekeeper",
+        "discretionary-codex-code-reviewer",
+        "independent-teamwork-arbiter"
+      ]
+    },
+    "review_tier": {
+      "type": "string",
+      "enum": ["HYPOTHESIS_LEVEL", "SYSTEM_LEVEL", "META_ARBITRATION"]
+    },
+    "scope": {
+      "type": "object",
+      "required": ["campaign_id"],
+      "additionalProperties": false,
+      "properties": {
+        "campaign_id": { "type": "string" },
+        "hypothesis_id": { "type": "string" },
+        "artifact_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["PASS", "ADVISORY", "REQUEST_FIX", "BLOCK"]
+    },
+    "evaluated_invariants_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passed_invariants_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "audit_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "finding_id",
+          "severity",
+          "category",
+          "invariant_ref",
+          "claim",
+          "evidence",
+          "counterexample",
+          "impact",
+          "disposition",
+          "confidence",
+          "machine_verifiable"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "finding_id": { "type": "string" },
+          "severity": {
+            "type": "string",
+            "enum": ["BLOCKER", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "CAUSAL_MECHANISM_FALLACY",
+              "FALSIFIABILITY_DEFICIT",
+              "MARKET_MICROSTRUCTURE_FRICTION",
+              "ECONOMETRIC_VALIDITY",
+              "DATA_LEAKAGE_AND_PIT",
+              "DIFFERENTIAL_PRIVACY",
+              "CONCURRENCY_AND_LOCK",
+              "SHORTCUT_AND_SURROGATE",
+              "CODE_SAFETY_AND_EXCEPTIONS",
+              "GATE_ARBITRATION"
+            ]
+          },
+          "invariant_ref": { "type": "string" },
+          "file_path": { "type": "string" },
+          "line_range": { "type": "string" },
+          "claim": { "type": "string" },
+          "evidence": { "type": "string" },
+          "counterexample": { "type": "string" },
+          "impact": { "type": "string" },
+          "disposition": {
+            "type": "string",
+            "enum": ["BLOCK", "REQUEST_FIX", "ADVISORY", "PASS"]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "machine_verifiable": { "type": "boolean" },
+          "recommended_test": { "type": "string" }
+        }
+      }
+    }
+  }
+}

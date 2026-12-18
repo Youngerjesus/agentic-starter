@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+
+for launcher_argument in "$@"; do
+    case "$launcher_argument" in
+        --workspace|--workspace=*)
+            echo "codex-agy-teamwork: --workspace is fixed to the repository root" >&2
+            exit 2
+            ;;
+    esac
+done
+
+export PYTHONPATH="$REPO_ROOT/.codex/skills/codex-agy-teamwork/scripts${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m codex_agy_teamwork.cli --workspace "$REPO_ROOT" "$@"

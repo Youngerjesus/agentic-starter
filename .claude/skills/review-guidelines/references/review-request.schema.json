@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-request-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "target",
+    "caller_binding",
+    "objective",
+    "accepted_scope",
+    "affected_contracts",
+    "evidence_hints",
+    "requested_guideline"
+  ],
+  "properties": {
+    "schema_version": {"const": "review-request-v1"},
+    "request_id": {"type": "string", "minLength": 1},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "identity", "candidate_digest"],
+      "properties": {
+        "kind": {"enum": ["working_tree", "commit", "artifact", "runtime"]},
+        "identity": {"type": "string", "minLength": 1},
+        "candidate_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "caller_binding": {"$ref": "#/$defs/callerBinding"},
+    "objective": {"type": ["string", "null"]},
+    "accepted_scope": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
+    "affected_contracts": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
+    "evidence_hints": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "requested_guideline": {"type": "string", "pattern": "^\\.claude/skills/[a-z0-9-]+/SKILL\\.md$"}
+  },
+  "$defs": {
+    "callerBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_id", "authority", "topology_id", "topology_version", "delegation_id", "delegation_version"],
+      "properties": {
+        "actor_id": {"type": "string", "minLength": 1},
+        "authority": {"enum": ["META_AGENT", "TASK_ORCHESTRATOR"]},
+        "topology_id": {"type": "string", "minLength": 1},
+        "topology_version": {"type": "integer", "minimum": 1},
+        "delegation_id": {"type": ["string", "null"]},
+        "delegation_version": {"type": ["integer", "null"], "minimum": 1}
+      }
+    }
+  }
+}

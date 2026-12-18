@@ -1,0 +1,10 @@
+{
+  "summary": "Malformed payload missing required fields",
+  "findings": [
+    {
+      "finding_id": "FND-INVALID",
+      "severity": "UNKNOWN_SEVERITY",
+      "description": "Missing file_path, line_range, category, and suggested_fix"
+    }
+  ]
+}

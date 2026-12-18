@@ -1,0 +1,5 @@
+{"type": "thread.started", "thread_id": "thr_test_123"}
+{"type": "turn.started", "turn_id": "turn_test_456"}
+{"type": "item.started", "item_id": "item_1", "item_type": "analysis"}
+{"type": "item.completed", "item_id": "item_1", "status": "completed"}
+{"type": "turn.completed", "status": "completed", "result": {"summary": "Reviewed 1 file. Found 1 potential concurrency defect.", "findings": [{"finding_id": "FND-001", "file_path": "src/execution/order_router.py", "line_range": [12, 14], "severity": "HIGH", "category": "CONCURRENCY", "description": "Order submission lacks lock guarding concurrent state modifications.", "suggested_fix": "Wrap submit_order with threading.Lock or asyncio mutex."}]}}

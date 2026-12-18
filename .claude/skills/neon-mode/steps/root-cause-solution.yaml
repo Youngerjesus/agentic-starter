@@ -1,0 +1,104 @@
+# Section classification and step table for root-cause-solution (038 AC-001).
+# not-a-step: # Root Cause Solution — title, purpose and role summary bullets; no act.
+# not-a-step: Trigger, the request-phrase list — trigger description; the "other skill comes first" routing act is row route-check.
+# not-a-step: Core Posture — principles that shape the rows below (metric-authority check is row metric-authority, weak-evidence return is row evidence-gate).
+# not-a-step: Workflow 2 metric-authority-policy JSON block — fixed precedence data used by row metric-authority; no separate act.
+# not-a-step: Companion Agents intro paragraph — states the main agent owns causal model, criteria, synthesis and handoff; those are main_author rows.
+# not-a-step: Output Shape — the response order and verdict set that row final-report writes into; no separate act.
+# not-a-step: Constraints — prohibitions; no act.
+skill: root-cause-solution
+final_steps: [final-report, route-check, evidence-gate]  # route-check, evidence-gate: may end the run early
+sources:
+  - .claude/skills/root-cause-solution/SKILL.md
+sections:
+  - id: route-check
+    class: main_author
+    output: "Trigger, other-skills list: routing judgment whether systematic-debugging, problem-solution-fit, solution-refiner, implementation-brake, tdd-workflow, spec-creator or requirement-clarifier should own the request instead"
+    step: route-check
+    references: []
+  - id: read-cause-evidence
+    class: hands_on
+    output: "Evidence Gate and Workflow 1: read the causal evidence (repro, logs, comparisons, tests, traces, contracts) and pass it as observation or repo-path material"
+  - id: evidence-gate
+    class: main_author
+    output: "Evidence Gate: strong/medium/weak verdict on the cause evidence, and on weak the [NEEDS MORE EVIDENCE] verdict with the next observation or experiment for systematic-debugging"
+    step: evidence-gate
+    references: []
+  - id: ground-causal-model
+    class: main_author
+    output: "Workflow 1: fixed summary of symptom, expected behavior, root cause or causal model, evidence quality, affected scope, constraints and non-negotiables"
+    step: ground-causal-model
+    references: []
+  - id: metric-authority-lookup
+    class: hands_on
+    output: "Workflow 2: read candidate evaluation contracts or the owner's approval utterance, their acceptance state and evidence fingerprint / semantic hash, and pass them as material"
+  - id: metric-authority
+    class: main_author
+    output: "Workflow 2: metric-authority judgment by the precedence policy (reuse, approve uncovered delta only, define new, refresh stale, stop on conflict) with source, freshness and coverage recorded"
+    step: metric-authority
+    references: []
+  - id: decision-metrics
+    class: main_author
+    output: "Workflow 2: draft first-principles decision-quality metrics (3-5, pass/fail or comparison bar) for a new or uncovered delta only, and the approval request; stop at [NEEDS METRIC APPROVAL] until approved"
+    step: decision-metrics
+    references: []
+  - id: metric-approval-relay
+    class: owner_dialogue
+    output: "Workflow 2: relay Neon's metric approval request (and any later metric-change request) to the owner in plain Korean and pass the answer back unchanged"
+  - id: intervention-points
+    class: main_author
+    output: "Workflow 3: comparison of the plausible intervention points (usually about 3) among patch, invariant, boundary contract, state/data model, repair, process, observability, rollout and architecture"
+    step: intervention-points
+    references: []
+  - id: solution-candidates
+    class: main_author
+    output: "Workflow 4: targeted, systemic, subtraction and divergent fix candidates compared by expected contract-backed benefit, with candidates failing causal closure or the approved contract eliminated first"
+    step: solution-candidates
+    references: []
+  - id: delegation-plan
+    class: main_author
+    output: "Companion Agents, Adaptive delegation: judgment of delegation size (0 to a few) and which roles and questions to delegate, re-evaluated when new evidence, scope, risk or dependency appears"
+    step: delegation-plan
+    references: []
+  - id: thinker-helper
+    class: helper
+    output: "Companion Agents: spawn root-cause-solution-thinker with evidence paths, criteria and the delegated question, and receive its remodelling material"
+  - id: explorer-helper
+    class: helper
+    output: "Companion Agents: spawn root-cause-solution-explorer with the delegated question and receive its alternative intervention points"
+  - id: deepen-candidates
+    class: main_author
+    output: "Workflow 5: candidates deepened with only the needed lenses (first principles, inversion, systems thinking, second-order) and the thinker/explorer material weighed"
+    step: deepen-candidates
+    references: []
+  - id: dialectical-synthesis
+    class: main_author
+    output: "Workflow 6: dialectical synthesis (strength of the intuitive fix, strength of the divergent one, conflict, higher-level principle, final choice and rejected choices)"
+    step: dialectical-synthesis
+    references: []
+  - id: solution-review
+    class: main_author
+    output: "Workflow 7: pressure review of the chosen solution against approved metrics, metric-authority clarity, causal closure, symptom masking, scope, regression proof, rollback and implementer gaps"
+    step: solution-review
+    references: []
+  - id: reviewer-helper
+    class: helper
+    output: "Companion Agents: spawn root-cause-solution-reviewer on the synthesized solution when the reviewer conditions hold, and receive its findings"
+  - id: reviewer-reconciliation
+    class: main_author
+    output: "Companion Agents, Root Cause Solution Reviewer: judgment accepting or rejecting each reviewer finding and the resulting change to the solution, or the stated limit when an independent review could not run"
+    step: reviewer-reconciliation
+    references: []
+  - id: hand-off
+    class: main_author
+    output: "Workflow 8: handoff package naming the next skill or work (tdd-workflow, architecture, scenario-brake, spec-creator) or human escalation"
+    step: hand-off
+    references: []
+  - id: final-report
+    class: main_author
+    output: "Output Shape: the 13-part response ending in exactly one verdict ([IMPLEMENT], [IMPLEMENT WITH GUARDS], [NEEDS METRIC APPROVAL], [NEEDS MORE EVIDENCE], [ESCALATE], [DO NOT IMPLEMENT]) with the main-author line"
+    step: final-report
+    references: []
+  - id: escalation-relay
+    class: owner_dialogue
+    output: "Workflow 8 human escalation: relay Neon's escalation question to the owner and pass the answer back unchanged"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Problem–Solution Fit"
+  short_description: "목표·병목·외부 선례를 확인하고 대안의 적합성을 비교"
+  default_prompt: "Use $problem-solution-fit to separate my goal, confirmed facts, hard constraints, assumptions, and proposal. For a consequential open decision where anchoring matters, use fresh independent contexts to trace causes and find real precedents before revealing my proposal. Then compare the original, an improved version, a different mechanism, and the baseline against the same criteria. Give one recommendation and a next improvement or decisive check. Keep small clear decisions light and use a separate synthesis reviewer for consequential decisions or requested independent review."

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Use only an explicitly configured external installation.
+set -euo pipefail
+root="${AGENT_MEMORY_SKILL_DIR:-}"
+cli="$root/scripts/am"
+if [[ "$root" != /* || ! -x "$cli" || ! -f "$root/agent_memory/__init__.py" || "$cli" -ef "$0" ]]; then
+  echo "Agent Memory is optional. Set AGENT_MEMORY_SKILL_DIR to an installed skill outside the starter." >&2
+  exit 69
+fi
+exec "$cli" "$@"

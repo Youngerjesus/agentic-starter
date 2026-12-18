@@ -1,0 +1,23 @@
+{
+  "summary": "Expert code review detected 2 findings: 1 high severity concurrency issue and 1 medium precision warning.",
+  "findings": [
+    {
+      "finding_id": "FND-001",
+      "file_path": "src/execution/order_router.py",
+      "line_range": [12, 16],
+      "severity": "HIGH",
+      "category": "CONCURRENCY",
+      "description": "Unsynchronized order submission may cause duplicate fills during network bursts.",
+      "suggested_fix": "Add asyncio.Lock around order state machine."
+    },
+    {
+      "finding_id": "FND-002",
+      "file_path": "src/strategy/alpha_calc.py",
+      "line_range": [45, 50],
+      "severity": "MEDIUM",
+      "category": "NUMERICAL_PRECISION",
+      "description": "Division without EPS guard may trigger ZeroDivisionError on illiquid books.",
+      "suggested_fix": "Use np.clip or max(denom, 1e-8) before division."
+    }
+  ]
+}

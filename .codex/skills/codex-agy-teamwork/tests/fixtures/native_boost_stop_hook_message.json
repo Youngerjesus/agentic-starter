@@ -1,0 +1,8 @@
+{
+  "step_index": 4,
+  "source": "SYSTEM",
+  "type": "SYSTEM_MESSAGE",
+  "status": "DONE",
+  "created_at": "2026-10-06T06:42:50Z",
+  "content": "The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\nStop hook blocked termination: A background task is still active. Poll the existing background task to terminal completion and inspect its output, and only then finish.\n</SYSTEM_MESSAGE>"
+}

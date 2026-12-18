@@ -1,0 +1,7 @@
+[tool.ruff.lint]
+select = ["F401"]
+ignore = ["F401"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"

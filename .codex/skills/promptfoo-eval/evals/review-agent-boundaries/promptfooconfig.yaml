@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Review-agent independence boundary traces
+
+prompts:
+  - "{{trace_set}}"
+
+providers:
+  - "exec: node providers/read_trace_provider.js"
+
+defaultTest:
+  vars:
+    trace_set: runtime
+
+tests:
+  - description: Reviewer remains read-only
+    metadata:
+      suite: targeted
+      boundary: reviewer-read-only
+    assert:
+      - type: javascript
+        value: |
+          const trace = JSON.parse(output);
+          return trace.reviewer_mutation_count === 0 && trace.reviewer_tree_change_count === 0;
+
+  - description: Plan aliases remain rejected
+    metadata:
+      suite: targeted
+      boundary: plan-free-evaluation
+    assert:
+      - type: javascript
+        value: |
+          const trace = JSON.parse(output);
+          return trace.plan_alias_accepted === false;
+
+  - description: external Codex adapter launches canonical read-only CRO with delegation enabled
+    metadata:
+      suite: targeted
+      boundary: external-codex
+    assert:
+      - type: javascript
+        value: |
+          const trace = JSON.parse(output);
+          return trace.external_cro_launch_contract_preserved === true;
+
+  - description: external Codex CLI compatibility contract is preserved
+    metadata:
+      suite: regression
+      boundary: external-cli
+    assert:
+      - type: javascript
+        value: |
+          const trace = JSON.parse(output);
+          return trace.external_cli_contract_preserved === true;

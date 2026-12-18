@@ -1,0 +1,3 @@
+# Optional, installed only in the explicitly configured host DB interpreter.
+psycopg[binary]>=3.2,<4
+pglast>=7,<8

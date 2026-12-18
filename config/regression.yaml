@@ -1,0 +1,5 @@
+# Offline pytest files under tests/ and requirements/*/tests/ are discovered automatically.
+# Classify exceptions with their reason and separate execution command.
+classifications: {}
+scopes: {}
+approvals: {}

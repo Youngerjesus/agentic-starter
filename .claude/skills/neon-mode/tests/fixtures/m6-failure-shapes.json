@@ -1,0 +1,8 @@
+{
+  "quota": {
+    "real_wording": [
+      "API error (attempt 1): RESOURCE_EXHAUSTED (code 429): Individual quota reached. Resets in 21s.",
+      "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 21s."
+    ]
+  }
+}

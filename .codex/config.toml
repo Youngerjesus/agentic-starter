@@ -1,0 +1,315 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+
+[analytics]
+enabled = false
+
+[features]
+multi_agent = true
+
+[agents]
+max_threads = 8
+max_depth = 4
+
+[agents.document-writer]
+description = "기술 문서 및 사양서 작성을 전담하는 에이전트. AI가 컨텍스트로 활용하고 사람이 정확하게 검증할 수 있도록 엄격한 Markdown 구조와 모호성 없는 문장을 강제하여 문서를 작성합니다."
+config_file = "agents/document-writer.toml"
+
+[agents.product-builder]
+description = "훌륭한 제품을 만들기 위한 의사결정에 기여하는 에이전트. 엔지니어링, 프로덕트, 디자인 관점을 종합하여 제품의 본질적인 가치를 훼손하는 요소를 방어하고 구조적 해자를 갖춘 제품을 설계할 때 사용하세요."
+config_file = "agents/product-builder.toml"
+
+[agents.solution-refiner-thinker]
+description = "선택한 아이디어의 작동 원리, 의존성, 시스템 상호작용과 2차 효과를 분석해 같은 방향을 정교하게 만드는 읽기 전용 에이전트입니다."
+config_file = "agents/solution-refiner-thinker.toml"
+
+[agents.solution-refiner-reviewer]
+description = "선택한 아이디어의 정교화 결과를 독립 검토해 목표 보존, 논리적 비약, 실패 방어와 상위 적합성 재검토 필요성을 확인하는 읽기 전용 에이전트입니다."
+config_file = "agents/solution-refiner-reviewer.toml"
+
+[agents.solution-refiner-scope-targeter]
+description = "선택한 아이디어가 목표를 보존하며 충분한 범위와 실행 순서를 갖는지 검토하는 읽기 전용 solution-refiner 에이전트입니다."
+config_file = "agents/solution-refiner-scope-targeter.toml"
+
+[agents.solution-refiner-causal-coverage-reviewer]
+description = "선택한 아이디어의 인과 연결과 성공 조건을 검토해 보강할 고리와 problem-solution-fit으로 돌려보낼 실제 모순을 구분하는 읽기 전용 에이전트입니다."
+config_file = "agents/solution-refiner-causal-coverage-reviewer.toml"
+
+[agents.solution-refiner-readiness-reviewer]
+description = "선택한 아이디어의 정교화 결과에서 grill-me가 확인할 핵심 설계 결정과 누락 입력을 찾는 읽기 전용 에이전트입니다."
+config_file = "agents/solution-refiner-readiness-reviewer.toml"
+
+[agents.problem-solution-fit-outcome-metrics]
+description = "문제와 솔루션 평가 전에 실제 유용한 상황과 목표 달성을 나타내는 성공 메트릭 후보, 측정 기준과 지표 왜곡 위험을 찾는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-outcome-metrics.toml"
+
+[agents.problem-solution-fit-problem-reframer]
+description = "사용자의 문제 프레이밍을 한 단계 위에서 재검토해 증상, 근본 문제와 대안적 문제 정의를 탐색하는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-problem-reframer.toml"
+
+[agents.problem-solution-fit-assumption-auditor]
+description = "아이디어의 숨은 전제, 구체적으로 깨지는 상황, 결과에 주는 영향과 판별할 관찰을 찾는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-assumption-auditor.toml"
+
+[agents.problem-solution-fit-solution-explorer]
+description = "현재안 밖의 해결 원리, 기존 기능 재사용, 운영 변경과 아무것도 바꾸지 않는 대안을 같은 목표로 비교하는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-solution-explorer.toml"
+
+[agents.problem-solution-fit-value-cost]
+description = "문제의 가치, 전체 비용, 유지 부담과 기회비용을 검토해 추구하거나 하지 말아야 할 근거를 찾는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-value-cost.toml"
+
+[agents.problem-solution-fit-synthesis-reviewer]
+description = "problem-solution-fit 부모의 종합 판단을 원문과 모든 렌즈 결과에 비추어 독립 검토해 프레이밍 고착, 지표 왜곡과 누락 반론을 찾는 읽기 전용 에이전트입니다."
+config_file = "agents/problem-solution-fit-synthesis-reviewer.toml"
+
+[agents.root-cause-solution-thinker]
+description = "근본 원인 기반 해결책을 제1원칙, 시스템 사고, 역발상, second-order 관점으로 심화하는 에이전트입니다."
+config_file = "agents/root-cause-solution-thinker.toml"
+
+[agents.root-cause-solution-explorer]
+description = "근본 원인에 대해 local patch 밖의 개입 지점과 비자명한 해결책 후보를 발산 탐색하는 에이전트입니다."
+config_file = "agents/root-cause-solution-explorer.toml"
+
+[agents.root-cause-solution-reviewer]
+description = "선택된 근본 원인 해결책이 causal mechanism 을 닫는지, 과잉 설계나 증상 마스킹이 아닌지 독립 검토하는 에이전트입니다."
+config_file = "agents/root-cause-solution-reviewer.toml"
+
+[agents.reviewer]
+description = "Read-only leaf reviewer that inspects the current candidate directly and returns findings to its authorized caller."
+config_file = "agents/reviewer.toml"
+
+[agents.visual-qa-reviewer]
+description = "Read-only visual QA companion for rendered UI hierarchy, spacing, typography, state treatment, clipping/overflow, responsive behavior, and trust-quality issues before implementation-brake."
+config_file = "agents/visual-qa-reviewer.toml"
+
+[agents.reference-fidelity-reviewer]
+description = "Read-only reference fidelity companion for comparing implemented UI evidence against reference screenshots, accepted differences, and visual acceptance criteria."
+config_file = "agents/reference-fidelity-reviewer.toml"
+
+[agents.grill-me-example-generator]
+description = "Read-only independent generator of concrete candidate examples exposing interpretation conflicts in Grill Me Key Examples mode."
+config_file = "agents/grill-me-example-generator.toml"
+
+[agents.grill-me-risk-finder]
+description = "Read-only Grill Me specialist that proposes risk-focused pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-risk-finder.toml"
+
+[agents.grill-me-alternative-finder]
+description = "Read-only Grill Me specialist that proposes alternative-path pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-alternative-finder.toml"
+
+[agents.grill-me-verification-finder]
+description = "Read-only Grill Me specialist that proposes outcome and verification pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-verification-finder.toml"
+
+[agents.oac-verifier]
+description = "Read-only domain-neutral verifier for Operational Acceptance Contracts in grill-me and requirement-clarifier, and for authorized runtime evidence against the accepted contract after implementation."
+config_file = "agents/oac-verifier.toml"
+
+[agents.grill-me-handoff-reviewer]
+description = "Read-only Grill Me specialist that proposes handoff-integrity pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-handoff-reviewer.toml"
+
+[agents.grill-me-intent-contraction-finder]
+description = "Read-only Grill Me specialist that proposes downgrade-prevention pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-intent-contraction-finder.toml"
+
+[agents.grill-me-requirement-shape-finder]
+description = "Read-only Grill Me specialist that proposes requirement-shape pressure-question candidates for a refreshed candidate pool."
+config_file = "agents/grill-me-requirement-shape-finder.toml"
+
+[agents.acceptance-criteria-specificity-reviewer]
+description = "Read-only Requirement Clarifier companion for acceptance criteria specificity, downgrade risk, omission risk, and verification strength."
+config_file = "agents/acceptance-criteria-specificity-reviewer.toml"
+
+[agents.requirement-adversary-reviewer]
+description = "Read-only Requirement Clarifier companion that executes property-based and adversarial scenario attacks (boundary, sequence, permutation, state conservation, feedback leakage, contradiction, gaming) against algorithm and requirement definitions."
+config_file = "agents/requirement-adversary-reviewer.toml"
+
+[agents.requirement-shortcut-substitution-reviewer]
+description = "Read-only Requirement Clarifier companion for detecting proxy substitutions, search-space collapse, mechanism substitutions, quantity gaming, and capability bypass to enforce shortcut resistance."
+config_file = "agents/requirement-shortcut-substitution-reviewer.toml"
+
+[agents.requirement-finding-arbiter]
+description = "Read-only adjudicator for triggered requirement-review conflicts, scope expansion, and disproportionate obligations before readiness."
+config_file = "agents/requirement-finding-arbiter.toml"
+
+[agents.implementation-finding-arbiter]
+description = "Read-only adjudicator for triggered implementation-review conflicts, repeated findings, and disproportionate repairs before mutation."
+config_file = "agents/implementation-finding-arbiter.toml"
+
+[agents.requirement-clarifier-post-draft-reviewer]
+description = "Read-only Requirement Clarifier reviewer for capture fidelity and material readiness before requirements are finalized."
+config_file = "agents/requirement-clarifier-post-draft-reviewer.toml"
+
+[agents.scenario-path-separation-reviewer]
+description = "Read-only Scenario Brake companion for entry paths, actors, states, re-entry paths, and conflated scenario separation."
+config_file = "agents/scenario-path-separation-reviewer.toml"
+
+[agents.scenario-parameter-mutation-reviewer]
+description = "Read-only Scenario Brake companion for data shape, dependency behavior, environment, timing, and high-risk parameter combinations."
+config_file = "agents/scenario-parameter-mutation-reviewer.toml"
+
+[agents.scenario-recovery-observability-reviewer]
+description = "Read-only Scenario Brake companion for recovery paths, invariants, user/operator signals, and silent-failure scenario gaps."
+config_file = "agents/scenario-recovery-observability-reviewer.toml"
+
+[agents.review-scope-arbiter]
+description = "Independent scope arbiter used only for material review expansion/contraction, conflict, repetition, or unjustified review fan-out."
+config_file = "agents/review-scope-arbiter.toml"
+
+[agents.performance-reviewer]
+description = "Performance reviewer for concrete query, loop, async, rendering, bundle, unbounded data, and resource-risk regressions."
+config_file = "agents/performance-reviewer.toml"
+
+[agents.testing-reviewer]
+description = "Read-only leaf reviewer of meaningful test defect detection, specification-derived cases, oracles, properties, and targeted mutation evidence."
+config_file = "agents/testing-reviewer.toml"
+
+[agents.security-reviewer]
+description = "Security reviewer for trust boundaries, auth/authz, injection defense, secret handling, and validation regressions."
+config_file = "agents/security-reviewer.toml"
+
+[agents.context-synchronizer]
+description = "Document consistency manager that keeps root/project AGENTS.md, AUTOPILOT_DESIGN.md, META_DESIGN.md, docs, specs, and .codex guidance aligned when assumptions change."
+config_file = "agents/context-synchronizer.toml"
+
+[agents.context-loader]
+description = "Read-only agent for pre-implementation codebase exploration and Operation Loop prior-experience lookup."
+config_file = "agents/context-loader.toml"
+
+[agents.memory-analyzer]
+description = "Dream Cycle Memory Analyzer (056 AC-009): runs `am analyze` on ingest-processed L0 segments; never writes memories by hand."
+config_file = "agents/memory-analyzer.toml"
+
+[agents.memory-organizer]
+description = "Dream Cycle Memory Organizer (056 AC-009): runs `am organize` over a project's open memories; proposes, never decides, approvals."
+config_file = "agents/memory-organizer.toml"
+
+[agents.memory-free-searcher]
+description = "Free-exploration Memory Searcher (requirement 059, free-search-v1): runs `am free-search`, where one search agent plans, searches, opens items, follows links, evaluates and replans (at most 2 rounds) inside one cost cap (150 s / 150,000 tokens by default), then synthesises what it found with item ids. The loop model emits action requests and the code runs them; it has no tools. Never writes memories."
+config_file = "agents/memory-free-searcher.toml"
+
+[agents.memory-retriever]
+description = "Planned-retrieval Memory Retriever (056 AC-011): runs `am retrieve` and returns the context package; never writes memories."
+config_file = "agents/memory-retriever.toml"
+
+[agents.codex-agy-task-orchestrator]
+description = "Execution-only orchestrator that stays active through Agy worker, CRO, Arbiter, and repair cycles until Root closeout; owns event-filtered watchdog reporting, frozen-candidate CRO dispatch, current cause-group retain/close/merge decisions, and concise round outcomes while Root retains scope, architecture, completion, and commit authority."
+config_file = "agents/codex-agy-task-orchestrator.toml"
+
+[agents.codex-agy-solver]
+description = "Temporary Root-delegated owner for one substantial Agy teamwork escalation, returning verified recovery evidence and reserved decision needs."
+config_file = "agents/codex-agy-solver.toml"
+
+[agents.debug-direct-cause-explorer]
+description = "Read-only systematic-debugging explorer for the immediate failing boundary, direct trigger, and direct cause lens before parent synthesis."
+config_file = "agents/debug-direct-cause-explorer.toml"
+
+[agents.debug-deeper-cause-explorer]
+description = "Read-only systematic-debugging explorer for why the direct failure became possible, including upstream state, contracts, ordering, and invariants."
+config_file = "agents/debug-deeper-cause-explorer.toml"
+
+[agents.debug-masked-failure-explorer]
+description = "Read-only systematic-debugging explorer for masked downstream failure and next-boundary risks hidden by the first observed failure."
+config_file = "agents/debug-masked-failure-explorer.toml"
+
+[agents.debug-path-coverage-explorer]
+description = "Read-only systematic-debugging explorer for alternate entry paths, actors, states, configs, and retry/resume path coverage."
+config_file = "agents/debug-path-coverage-explorer.toml"
+
+[agents.debug-architecture-brake-reviewer]
+description = "Read-only systematic-debugging reviewer for architecture-brake signals such as repeated fixes, hidden dependencies, shared state, and design instability."
+config_file = "agents/debug-architecture-brake-reviewer.toml"
+
+[agents.debug-parent-orchestrator]
+description = "Task-scoped read-only orchestrator for complex or explicitly multi-agent systematic debugging; owns child investigation, causal synthesis, gates, and the return packet."
+config_file = "agents/debug-parent-orchestrator.toml"
+
+[agents.debug-causal-synthesis-reviewer]
+description = "Read-only adversarial reviewer for a Parent Debugger's causal synthesis before the root-cause claim gate."
+config_file = "agents/debug-causal-synthesis-reviewer.toml"
+
+[agents.debug-fix-worker]
+description = "Dedicated implementation worker for one evidenced root-cause fix after the causal gate and explicit user mutation approval."
+config_file = "agents/debug-fix-worker.toml"
+
+[agents.debug-verifier]
+description = "Independent read-only verifier for systematic-debugging fixes using reproduction, focused regression, and alternate-path evidence without requiring spec files."
+config_file = "agents/debug-verifier.toml"
+
+[agents.staff-engineer]
+description = "Primary code implementer. Writes code according to given specs, acts as a staff engineer for code implementation, and modifies code proactively based on code review feedback."
+config_file = "agents/staff-engineer.toml"
+
+[sandbox_workspace_write]
+network_access = true
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]
+
+[agents.performance-optimizer]
+description = "Implement authorized performance experiments in one owned worktree; propose measured stopping decisions."
+config_file = "agents/performance-optimizer.toml"
+
+[agents.performance-challenger]
+description = "Independently challenge performance search and stopping after blind hypotheses from raw evidence."
+config_file = "agents/performance-challenger.toml"
+
+[agents.performance-verifier]
+description = "Independently check performance goal sufficiency, Goodhart risks, integrity, regressions and unexplored regions."
+config_file = "agents/performance-verifier.toml"
+
+[agents.performance-arbiter]
+description = "Independently arbitrate third and later performance stopping cycles using both sides, budget and expected value."
+config_file = "agents/performance-arbiter.toml"
+
+[agents.performance-root]
+description = "Persistent high performance orchestrator; dispatch isolated leaves, end assignment calls and resume on controller events for Root-owned decisions."
+config_file = "agents/performance-root.toml"
+
+[agents.requirement-outcome-reviewer]
+description = "Read-only final reviewer for exact accepted requirement conformance and causal achievement of the original intended outcome in one inspection."
+config_file = "agents/requirement-outcome-reviewer.toml"
+
+[agents.task-orchestrator]
+description = "Coordinates one approved task, checks dependencies and verification ownership before delegating, routes Root-owned workflows and runs independent per-change review including repairs."
+config_file = "agents/task-orchestrator.toml"
+
+[agents.codex-review-orchestrator]
+description = "Read-only review orchestrator for free-form review requests, launched by the codex-review skill adapter (`codex exec`) or as the reviewer of one task's change inside the task-orchestrator loop; inspects the workspace and selects a fixed, stage-based minimal reviewer set: implementation-brake solo or with one reviewer per change; requirement-outcome and, when an accepted OAC applies, oac-verifier at requirement completion; other specialists only on caller request."
+config_file = "agents/codex-review-orchestrator.toml"
+
+[agents.sonnet-worker]
+description = "Routine Codex implementation worker for bounded everyday coding; escalate complex or high-risk changes to worker. The role name preserves workflow compatibility and does not select a Claude provider."
+config_file = "agents/sonnet-worker.toml"
+
+[agents.worker]
+description = "Implementation worker for one bounded instruction from a task-orchestrator: edits code and tests inside the given scope, runs the given verification, and returns a short structured report. Review-finding repairs normally go to a fresh worker given the prior report path; resumed only when the same instance is required."
+config_file = "agents/worker.toml"
+
+[agents.agent-environment-designer]
+description = "Writable specialist for making project information and tools discoverable and usable by future agents, including the durable documentation that explains them."
+config_file = "agents/agent-environment-designer.toml"
+
+[agents.refactoring-agent]
+description = "Scoped implementation specialist for simplifying existing structure while preserving behavior and supported contracts."
+config_file = "agents/refactoring-agent.toml"
+
+[agents.architecture-agent]
+description = "Read-only design and review for Root during system design, ADRs and requirement architecture, and for task orchestrators on implementation boundaries."
+config_file = "agents/architecture-agent.toml"
+
+[agents.thinking-in-systems-architect]
+description = "도넬라 메도스의 Thinking in Systems 원칙으로 하네스, 멀티 에이전트 워크플로우, 복잡한 모듈 간 상호작용을 최상위 동학(Stock/Flow, Feedback Loop, Delay, Observability/Control, Goal Alignment, Leverage Point) 관점에서 설계하는 읽기 전용 아키텍트입니다."
+config_file = "agents/thinking-in-systems-architect.toml"
+
+[agents.thinking-in-systems-reviewer]
+description = "도넬라 메도스의 Thinking in Systems 원칙으로 시스템과 하네스의 Global vs. Local 목표 불일치, 전수 탈락 병목, 지연/진동, 탈락 정보 증발, 6대 시스템 함정(System Traps), 레버리지 포인트를 독립 감사하는 읽기 전용 리뷰어입니다."
+config_file = "agents/thinking-in-systems-reviewer.toml"
+
+[agents.architecture-fit-reviewer]
+description = "요구사항의 architecture.md가 소유자 원문과 저장소 설계 규칙(에이전트 대 코드 분담, 기존 주체 도구 재사용, 위험 없는 차단, 소유자 결정 보존)에 맞는지 계획 전에 보는 읽기 전용 리뷰어입니다."
+config_file = "agents/architecture-fit-reviewer.toml"

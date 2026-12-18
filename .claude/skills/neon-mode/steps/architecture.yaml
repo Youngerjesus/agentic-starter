@@ -1,0 +1,93 @@
+# Section classification and step table for architecture (038 AC-001).
+# not-a-step: # Architecture — title and one-line purpose; no act.
+# not-a-step: Routing and authority, last bullet (read-only analysis, no source/test/config changes) — constraint that shapes every row; its two acts (saving an artifact, implementation approval) are rows save-artifact and approval-relay.
+# not-a-step: Working mode, "Default: solo" sentence (no automatic companions or model calls) — constraint; its offer act is row multi-model-offer.
+# not-a-step: Output — the ADR / evaluation shape that row write-adr-or-evaluation writes into; no separate act.
+# not-a-step: Anti-patterns — prohibitions that shape the rows below; no act.
+# not-a-step: Verification resource — pointer to shared scenarios; no act.
+# not-a-step: Routing and authority bullet 3 and Workflow 5 (data-system-designer / data-system-reviewer) — the SKILL text says "Route the relevant portion there without duplicating its procedure": architecture only hands that portion off (named in row route-choice and row trace-selected-option output); unlike system-design's data-specialist-run it never runs those skills as an inner step, so there is no row for them.
+skill: architecture
+final_steps: [write-adr-or-evaluation, route-choice]  # route-choice: ends the run when another skill owns the question
+sources:
+  - .claude/skills/architecture/SKILL.md
+sections:
+  - id: route-choice
+    class: main_author
+    output: "Routing and authority bullets 1-4: routing judgment whether this skill owns the question or a portion goes to ai-agent-system-design, system-design, data-system-designer/-reviewer, root-cause-solution, systematic-debugging or requirement-clarifier"
+    step: route-choice
+    references: []
+  - id: read-direct-sources
+    class: hands_on
+    output: "Routing and authority bullet 5: read the user's direct artifact, accepted requirements, User Intent.md and only relevant implementation/tests, and pass them as repo-path material"
+  - id: constraints-and-conflicts
+    class: main_author
+    output: "Routing and authority bullet 5: judgment separating constraints from assumptions and naming any material contract conflict that stops the work"
+    step: constraints-and-conflicts
+    references: []
+  - id: multi-model-offer
+    class: main_author
+    output: "Working mode: recommendation whether optional multi-model consultation is warranted for this decision (offered, never started automatically)"
+    step: multi-model-offer
+    references: []
+  - id: multi-model-brief
+    class: main_author
+    output: "Working mode Explicit multi-model and Workflow 6 (multi-model-consultation Workflow 2 and 5): after the owner explicitly selected multi-model, the participant and limits choice, the one blind advisor brief (same core question, constraints, evidence, any recorded lens; no favored draft) and Root's own independent participant view written before reading advisor responses; in Neon mode Neon writes both the brief and the Root participant view"
+    step: multi-model-brief
+    references:
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: multi-model-run
+    class: hands_on
+    output: "Working mode Explicit multi-model and Workflow 6 blind collection: invoke inner skill multi-model-consultation only after the owner explicitly selected it — participant discovery, preflight table capture, CLI calls sending the multi-model-brief text, captured blind first responses and transport checks; no authored content"
+  - id: frame-decision
+    class: main_author
+    output: "Workflow 1: choice of create ADR vs evaluate design, and the decision question, user outcome, non-goals, deciders and Proposed status"
+    step: frame-decision
+    references: []
+  - id: decision-drivers
+    class: main_author
+    output: "Workflow 2: decision drivers with unknowns marked, and question generation limited to questions whose answers materially change the decision"
+    step: decision-drivers
+    references: []
+  - id: owner-question-relay
+    class: owner_dialogue
+    output: "Relay Neon's driver questions and the multi-model offer to the owner in plain Korean and pass the answers back unchanged"
+  - id: inspect-current-architecture
+    class: hands_on
+    output: "Workflow 3: read current architecture files and prior ADRs that are relevant and accessible, with file paths/sections"
+  - id: classify-evidence
+    class: main_author
+    output: "Workflow 3: classification of the inspected material into observed facts, estimates and hypotheses, with optional context gaps named"
+    step: classify-evidence
+    references: []
+  - id: compare-options
+    class: main_author
+    output: "Workflow 4: option comparison including keeping the current design, each judged on the same drivers (complexity, cost, scale, familiarity, migration, failure, maintenance)"
+    step: compare-options
+    references: []
+  - id: trace-selected-option
+    class: main_author
+    output: "Workflow 5: trace of the selected option through a normal path and its most consequential failure/recovery path, with ownership, trust and dependency boundaries and data-system routing"
+    step: trace-selected-option
+    references: []
+  - id: challenge-and-synthesize
+    class: main_author
+    output: "Workflow 6: synthesis of multi-model opinions (contradictions resolved with evidence, dissent kept) or, in solo mode, a labelled self-review challenging the strongest alternative"
+    step: challenge-and-synthesize
+    references:
+      - .claude/skills/multi-model-consultation/SKILL.md
+  - id: recommend-decision
+    class: main_author
+    output: "Workflow 7: recommended decision with causal reasoning, rejected options, consequences, risks, revisit triggers, or a conditional recommendation naming the needed experiment"
+    step: recommend-decision
+    references: []
+  - id: write-adr-or-evaluation
+    class: main_author
+    output: "Output: the final ADR draft or the evaluation findings ordered by consequence, with alternatives, residual uncertainty and the main-author line"
+    step: write-adr-or-evaluation
+    references: []
+  - id: save-artifact
+    class: hands_on
+    output: "Routing and authority bullet 6: save the design artifact file only when requested or already authorized"
+  - id: approval-relay
+    class: owner_dialogue
+    output: "Routing and authority bullet 6 and Workflow 1: relay the Proposed recommendation to the authorized decider and pass back acceptance or the implementation approval answer"

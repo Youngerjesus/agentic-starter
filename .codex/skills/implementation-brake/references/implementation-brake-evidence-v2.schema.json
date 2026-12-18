@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "implementation-brake-evidence-v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "requirement_id",
+    "requirement_semantic_hash",
+    "producer",
+    "input_digests",
+    "verdict",
+    "verification_status",
+    "provenance_claim_ids",
+    "open_blockers",
+    "created_at"
+  ],
+  "properties": {
+    "schema": {"const": "implementation-brake-evidence-v2"},
+    "requirement_id": {"type": "string", "minLength": 1},
+    "requirement_semantic_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registered_role", "agent_config_path", "agent_sha256", "guideline_path", "guideline_sha256"],
+      "properties": {
+        "registered_role": {"const": "reviewer"},
+        "agent_config_path": {"const": ".codex/agents/reviewer.toml"},
+        "agent_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "guideline_path": {"const": ".codex/skills/implementation-brake/SKILL.md"},
+        "guideline_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "input_digests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["implementation_evidence", "git_status", "verification_output", "review_request", "review_result"],
+      "properties": {
+        "implementation_evidence": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "git_status": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "verification_output": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "review_request": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "review_result": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "verdict": {"enum": ["PASS", "CHANGES_REQUIRED", "NEEDS_CONTEXT"]},
+    "verification_status": {"enum": ["PASS", "FAIL", "UNAVAILABLE"]},
+    "provenance_claim_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "open_blockers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

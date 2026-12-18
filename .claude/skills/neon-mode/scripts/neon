@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Neon mode CLI. Runs the neon_mode package next to this file with $PYTHON (default python3);
+# the package puts the repository's src/ on its own import path.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec "${PYTHON:-python3}" -m neon_mode "$@"

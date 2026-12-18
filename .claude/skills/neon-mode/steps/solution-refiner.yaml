@@ -1,0 +1,71 @@
+# Section classification and step table for solution-refiner (requirement 038, AC-001).
+# Every act Root (the parent) performs in .claude/skills/solution-refiner/SKILL.md is one row below.
+# not-a-step: # Solution Refiner (intro paragraph) — purpose; no act.
+# not-a-step: ## Trigger and Boundary — when to use and neighbouring skills; no act.
+# not-a-step: ## Contract — constraints on every output (preserve goal, candidate vs confirmed metrics, return-to-fit rule); applied inside the main_author rows.
+# not-a-step: ## Parent, Thinker, and Reviewer (role table and briefing rules) — role definitions; the acts are rows delegation-choice, thinker and reviewer.
+# not-a-step: ## Workflow — container heading for steps 1-5; each is classified below.
+# not-a-step: ## Anti-Patterns — list of forbidden outputs; no act.
+skill: solution-refiner
+final_steps: [user-synthesis]
+sources:
+  - .claude/skills/solution-refiner/SKILL.md
+sections:
+  - id: preserve-read
+    class: hands_on
+    output: '1. Preserve the selected direction — read the direct input, related source text, User Intent.md and any upstream review result'
+  - id: preserve-direction
+    class: main_author
+    output: '1. Preserve the selected direction — fixed goal, selected idea, situations, constraints, non-goals, assumptions and objections; conflict report or route to problem-solution-fit when the direction is undecided'
+    step: preserve-direction
+    references: []
+  - id: delegation-choice
+    class: main_author
+    output: 'Parent, Thinker, and Reviewer — decision whether to run thinker and reviewer or review directly (and the stated no-independent-review disclosure), and the question assigned to each agent with the brief content (goal, direction, candidate/confirmed metrics, constraints, existing objections) written without steering the conclusion'
+    step: delegation-choice
+    references: []
+  - id: thinker
+    class: helper
+    output: 'Parent, Thinker, and Reviewer / 3 — dispatch only: spawn solution-refiner-thinker with the delegation-choice brief and assigned question plus the read-only boundary, and receive its analysis'
+  - id: stress-test
+    class: main_author
+    output: '2. Stress-test how the idea works — 2-4 chosen lenses, reconstructed intervention-to-goal chain, assumptions labelled fact / inference / unknown, gaps vs return-to-fit evidence'
+    step: stress-test
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md
+  - id: refined-concept
+    class: main_author
+    output: '3. Deepen and propose a refined concept — same-direction refinements compared with the current idea (failure fixed, effect, cost, kept constraints) and conditional observation proposals'
+    step: refined-concept
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md
+  - id: draft-synthesis
+    class: main_author
+    output: '4. Independently review and synthesize — the parent draft synthesis handed to the reviewer'
+    step: draft-synthesis
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md
+  - id: reviewer
+    class: helper
+    output: '4. Independently review — dispatch only: spawn solution-refiner-reviewer with the original input, the draft-synthesis text, the thinker result and the delegation-choice question, and receive its review'
+  - id: final-verdict
+    class: main_author
+    output: '4. Independently review and synthesize — conflict resolution, preserved objections and the verdict (refine-ready / refine-with-changes / needs-clarification / return-to-fit)'
+    step: final-verdict
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md
+  - id: scribe-record
+    class: main_author
+    output: '5. Write the scribe record — record content (goal, metric status, assumptions, lens signals, tradeoffs, verdict reasons, objections, next interview questions, sources, Reviewer Digest)'
+    step: scribe-record
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md
+  - id: write-scribe-file
+    class: hands_on
+    output: '5. Write the scribe record — write solution-refiner/<topic-slug>/<YYYY-MM-DD-HHMM>-review.md (or report why it was skipped)'
+  - id: user-synthesis
+    class: main_author
+    output: 'Output Shape — single synthesis to the owner (idea and goal, weak points, refined concept, verdict, next step for grill-me or problem-solution-fit, role signals, record path), disclosing any agent call that failed and the review limit it leaves (no delegated-review claim without a completed, read result; SKILL.md Roles paragraph on call failures)'
+    step: user-synthesis
+    references:
+      - .claude/skills/solution-refiner/references/review-lenses.md

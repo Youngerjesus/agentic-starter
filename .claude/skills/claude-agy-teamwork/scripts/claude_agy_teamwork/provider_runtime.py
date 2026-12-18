@@ -359,7 +359,7 @@ def run_agy_process(
         validate_callback_boundary()
     invocation_started_at = datetime.now(timezone.utc).isoformat()
     # stdin is a pipe whose write end is already closed, never /dev/null: agy takes a character device for a
-    # terminal and answers a lost login with an interactive browser login (src/agy_login, 2026-12-02).
+    # terminal and answers a lost login with an interactive browser login (scripts/agy_login, 2026-12-02).
     stdin_read, stdin_write = os.pipe()
     os.close(stdin_write)
     try:

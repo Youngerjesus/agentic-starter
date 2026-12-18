@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-for path in (REPO / "src",):
+for path in (REPO / "scripts",):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 

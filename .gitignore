@@ -33,6 +33,7 @@ dist/
 build/
 coverage/
 *.log
+!/.runtime/**/*.log
 /.performance/
 .codex-agy-teamwork/
 /contexts/*
@@ -48,7 +49,6 @@ coverage/
 /requirements/*
 !/requirements/.gitkeep
 temp/
-.runtime/
 /.agents/*
 !/.agents/rules
 !/.agents/rules/**

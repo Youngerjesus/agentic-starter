@@ -36,7 +36,7 @@ SETTINGS_CHANGE = ("\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Se
                    "</USER_SETTINGS_CHANGE>")
 TRANSIENT_503 = "API error (attempt 1): UNAVAILABLE (code 503): The service is currently unavailable."
 QUOTA = json.loads((FIX / "m6-failure-shapes.json").read_text())["quota"]["real_wording"][0]
-# agy's token file paths under HOME (src/agy_login TOKEN_FILES)
+# agy's token file paths under HOME (scripts/agy_login TOKEN_FILES)
 TOKEN_PATHS = (
     ".gemini/antigravity-cli/antigravity-oauth-token", ".gemini/jetski-standalone-oauth-token",
     ".gemini/antigravity-cli/antigravity-oauth-token-unified", ".gemini/jetski-standalone-oauth-token-unified",

@@ -254,7 +254,7 @@ def _native_compatibility(project_id, controls, workspace):
     # flags fail before --help. This is a structural guard, not a safety verdict
     # for future native releases; direct isolation must be rechecked on upgrades.
     # stdin a closed pipe in a session of its own, never the caller's stdin (/dev/null under an agent shell): agy takes a
-    # character device for a terminal and answers a lost login with a browser login (src/agy_login, 2026-12-02).
+    # character device for a terminal and answers a lost login with a browser login (scripts/agy_login, 2026-12-02).
     stdin_read, stdin_write = os.pipe()
     os.close(stdin_write)
     try:

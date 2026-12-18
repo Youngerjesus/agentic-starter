@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-import agy_login
+from scripts import agy_login
 
 
 OLD_AUTH = ("https://accounts.google.com/o/oauth2/auth?client_id=x\n"

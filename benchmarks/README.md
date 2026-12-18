@@ -1,8 +1,8 @@
-# 벤치마크 목록
+# Benchmark catalog
 
-등록한 세트가 아직 없습니다. 첫 세트를 만들 때 [벤치마크 원칙](../docs/benchmark-principles.md)에 따라 개발용과 평가용 사례를 분리하고, 아래 표에 세트별 README 링크를 추가하세요.
+No benchmark sets are registered yet. Follow the [benchmark principles](../docs/benchmark-principles.md) to separate development cases from evaluation cases. Link each set's README below.
 
-| 세트 | 측정 목표 | 사례 출처와 기준 시점 | 실행·채점 안내 |
+| Set | Objective | Source and cutoff date | Run and score |
 | --- | --- | --- | --- |
 
-각 세트의 폴더에 전용 도구와 테스트를 함께 둡니다. README에는 재현 명령, 기준선, 합격 기준, 비용 한도, 결과 위치와 [탐색 기록](../.claude/skills/exploration-loop/templates/exploration-log.md)을 연결합니다. 비공개 자료는 승인된 보관 위치와 접근 방법만 적습니다.
+Keep each set's tools and tests in its own directory. Document the reproduction command, baseline, acceptance criteria, cost limit, output location, and [exploration log](../.claude/skills/exploration-loop/templates/exploration-log.md). For private material, document only the approved storage location and access procedure.

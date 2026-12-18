@@ -5,7 +5,7 @@ This document is the canonical navigation map for repository documents and durab
 ## Project Entry And Durable Contracts
 
 - `README.md`: human-facing project entrypoint, onboarding, and workflow discovery.
-- `CLAUDE.md`: always-loaded layer-0 guidance (project contract, approval, safety and evidence core, a table of contents into `docs/rules/`, old rule-number map) for Claude Code and Codex.
+- `CLAUDE.md`: always-loaded layer-0 guidance (project contract, approval, safety and evidence core, a table of contents into `docs/rules/`) for Claude Code and Codex.
 - `AGENTS.md`: byte-identical copy of `CLAUDE.md` for Codex (`tests/verification/test_agent_guidance_parity.py` checks it).
 - `docs/rules/{coding,delegation,efficiency,memory,monitoring,repo-layout,reporting,testing,verification}.md`: on-demand layer-1 rule details; `CLAUDE.md`'s table of contents says which task reads which file.
 - `VISION.md`: final product direction, ultimate goal, principles, success criteria, and product constraints.
@@ -13,8 +13,12 @@ This document is the canonical navigation map for repository documents and durab
 - `GETTING_STARTED.md`: one-time instructions for bootstrapping a new project from this template.
 - `docs/document-map.md`: this canonical document and artifact map.
 - `docs/skill-routing.md`: when to use a repository skill vs an overlapping synced plugin skill (`engineering:*`, `design:*`, `animatedwebs:*`).
-- `docs/tech_stack.md`: chosen runtime, tooling, delivery constraints, and stack decisions.
-- `docs/history_archives/history.md`: durable project history and milestone notes.
+
+## 프로젝트 코드와 작업 기록
+
+- [프로젝트 모듈](../src/README.md)에서 제품 코드와 각 모듈의 사용법을 찾는다. 새 모듈은 개발자가 이 목록에 연결한다.
+- [agy 로그인 보호](../scripts/agy_login/README.md)는 Neon이 사용하는 공용 도구다. `scripts/verify --focus tests/agy_login`으로 확인한다.
+- [작업별 산출물](../.runtime/)은 담당 에이전트가 `.runtime/<작업이름>/`에 저장한다. 반복 작업은 날짜나 회차별로 구분한다. `git status --short --untracked-files=all -- .runtime/`으로 변경을 보고, `git ls-files .runtime/`으로 보존된 파일을 확인한다. 로그를 포함하므로 커밋 전에 민감한 내용을 검토한다.
 
 ## Ideas And Goal Sequences
 
@@ -55,9 +59,9 @@ This document is the canonical navigation map for repository documents and durab
 
 - `.codex/skills/<skill-name>/SKILL.md`: workflow contract for a specialized skill.
 - `.codex/skills/{architecture,system-design}/SKILL.md` and `.claude/skills/{architecture,system-design}/SKILL.md`: standalone ADR/architecture evaluation and end-to-end system blueprint skills; host-led with authorized Neon consultation, with explicit multi-model requests handled by `multi-model-consultation`. Design proposals do not authorize implementation.
-- `.codex/skills/ai-agent-system-design/`와 `.claude/skills/ai-agent-system-design/`: 범용 AI 에이전트 시스템 전체 설계/검토 진입점. 설계 원칙과 정보 환경 설계·여섯 함정, Meadows 8관점·일반 복합 시스템 동학·조건부 독립 검토·명시적 3모델 runbook, systems_audit와 테스트, 네 제공 원문·출처/충돌 정책을 소유한다. Claude는 references/scripts/tests를 상대 링크로 공유한다.
+- `.codex/skills/ai-agent-system-design/`와 `.claude/skills/ai-agent-system-design/`: 범용 AI 에이전트 시스템 전체 설계/검토 진입점. 설계 원칙과 정보 환경 설계·여섯 함정, Meadows 8관점·일반 복합 시스템 동학·조건부 독립 검토·명시적 3모델 runbook, systems_audit와 테스트, 공개 설계 예시와 적용 기준을 소유한다. Claude는 references/scripts/tests를 상대 링크로 공유한다.
 - `.codex/skills/multi-model-consultation/` and `.claude/skills/multi-model-consultation/`: general explicit multi-model opinions/synthesis, shared CLI runbook and owning tests; both roots preserve their invoking model.
-- `.claude/skills/agent-memory/` (Codex wrapper in `.codex/skills/agent-memory/`), `.claude/skills/dream-cycle/` and `.codex/skills/dream-cycle/`, `memory-*` agents: optional cross-session agent memory (`am` CLI over a local Postgres DB `agent_memory` with pgvector and Apache AGE, set up per machine under `~/.agent-memory/`); memory steps in other skills fail open when it is not installed.
+- [Agent Memory 연결과 기록 예시](../.claude/skills/agent-memory/SKILL.md)는 Codex와 Claude Code의 공통 안내다. 프로젝트 문서는 Git에서 관리하고, 외부 DB를 연결한 경우에만 `am map --json`으로 등록 상태와 용도별 권한을 확인한다. [Operation Loop](../.claude/skills/operation-loop/references/commands.md)에서 작업·가설·결과 등록과 승인 방법을 찾는다.
 - `.codex/skills/{brainstorm,metrics-review,product-strategy}/` and `.claude/skills/{brainstorm,metrics-review,product-strategy}/`: product skills adapted from the Anthropic product-management plugin: divergent idea generation before `problem-solution-fit`, the product metric tree and post-launch metric reviews against `VISION.md`, and capability comparison with roadmap ordering (positioning and messaging stay with `marketing`). Routing against the plugin is in `docs/skill-routing.md`.
 - `.codex/skills/<skill-name>/{scripts,tests}/`: skill-specific deterministic validation and supporting tooling.
 - `.performance/<task-name>/`: task-local performance search map, experiments, negatives, unexplored alternatives and stopping reviews owned by `performance-engineering`.

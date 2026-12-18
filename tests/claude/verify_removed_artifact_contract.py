@@ -16,7 +16,6 @@ ACTIVE_MARKDOWN_SURFACES = (
 SKIPPED_PARTS = {
     ".git",
     "__pycache__",
-    "history_archives",
 }
 
 

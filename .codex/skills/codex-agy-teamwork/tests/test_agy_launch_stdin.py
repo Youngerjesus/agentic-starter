@@ -1,4 +1,4 @@
-"""How this skill starts agy without losing the machine's shared agy login (src/agy_login, 2026-12-02): stdin a pipe
+"""How this skill starts agy without losing the machine's shared agy login (scripts/agy_login, 2026-12-02): stdin a pipe
 whose write end is closed, never /dev/null (a character device agy takes for a terminal, answering a lost login with
 a browser login), in a session of its own; HOME stays the caller's real one. A fake agy only; no real agy, no clock.
 The source scan fails when a new start of a child in the package takes /dev/null or hands it a HOME of its own."""
@@ -97,5 +97,5 @@ def test_source_scan_no_child_takes_dev_null_or_a_home_of_its_own():
                         and isinstance(node.slice, ast.Constant) and node.slice.value == "HOME"):
                     homes.add((rel, name))
     assert devnulls == DEVNULL_SITES, f"a new start with stdin /dev/null: {devnulls - DEVNULL_SITES}"
-    # a HOME of the skill's own for agy would need agy's token paths blocked first (src/agy_login.block_token_files)
+    # a HOME of the skill's own for agy would need agy's token paths blocked first (scripts/agy_login.block_token_files)
     assert homes == set(), f"a child given a HOME of its own: {homes}"

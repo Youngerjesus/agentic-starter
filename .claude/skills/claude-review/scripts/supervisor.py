@@ -30,7 +30,7 @@ except ImportError:
     from sanitizer import PreflightResult, PreflightSanitizer
     from schema import FindingSchemaValidator, ReviewFindings, SchemaValidationError
 
-# Standard Failure Codes conforming to docs/claude-programmatic-execution-guide.md
+# Failure codes reported by the review supervisor.
 FAIL_STARTUP = "CLAUDE_STARTUP_FAILED"
 FAIL_AUTH = "CLAUDE_AUTH_FAILED"
 FAIL_CONFIG = "CLAUDE_CONFIGURATION_FAILED"

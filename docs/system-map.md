@@ -26,7 +26,7 @@ flowchart TD
 | 작업 범위와 승인 | [공통 지침](../CLAUDE.md)과 [문서 지도](document-map.md) | 사용자 요청과 요구사항의 인수 조건을 대조한다. |
 | 역할과 권한 | [Codex 설정](../.codex/config.toml), [Claude 에이전트](../.claude/agents/), [Gemini 안내](../GEMINI.md) | 역할 파일의 도구 권한과 위임 범위를 확인한다. |
 | 스킬 선택 | [스킬 안내](skill-routing.md) | 두 호스트의 스킬과 Antigravity 링크를 확인한다. |
-| 구현과 외부 도구 연결 | [모듈 목록](../src/README.md) | 해당 모듈에서 입력, 출력, 실패 처리와 테스트를 찾는다. |
+| 구현과 외부 도구 연결 | [프로젝트 모듈](../src/README.md), [agy 로그인 보호 도구](../scripts/agy_login/README.md) | 각 README에서 입력, 출력, 실패 처리와 테스트를 찾는다. |
 | 검증 | [검증 규칙](rules/verification.md), [검사 실행기](../scripts/verify) | 실제 실행한 모드, 대상, 종료 상태와 누락한 검사를 기록한다. |
 | 이전 시도와 결과 | [메모리 규칙](rules/memory.md), [실험 기록](document-map.md#작업과-실험-기록) | 조회 권한, 자료 출처, 승인 여부와 관측 시점을 확인한다. |
 

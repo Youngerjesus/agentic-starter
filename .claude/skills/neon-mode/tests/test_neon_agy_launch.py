@@ -1,4 +1,4 @@
-"""How neon-mode starts agy without losing the machine's shared agy login (src/agy_login, 2026-12-02): stdin a closed
+"""How neon-mode starts agy without losing the machine's shared agy login (scripts/agy_login, 2026-12-02): stdin a closed
 pipe (never /dev/null, which agy reads as a terminal and answers with a browser login), a session of its own, and a
 HOME whose token paths are blocked folders (agy's file fallback cannot write a token there, so it never deletes the
 keychain login). The source scan fails when a new start of agy in this package takes /dev/null or a HOME made

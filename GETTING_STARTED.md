@@ -17,7 +17,10 @@
 - `AGENTS.md`: 에이전트와 유지보수자를 위한 최상위 운영 계약
 - `README.md`: 사람을 위한 프로젝트 진입점
 - `VISION.md`: 제품의 최종 방향, 궁극적인 목표, 원칙, 성공 기준
-- `docs/`: 기술 스택, 이력
+- `docs/`: 시스템 구조와 작업 규칙
+- `src/`: 프로젝트 모듈과 모듈 색인
+- `scripts/`: 공용 도구와 검증 스크립트
+- `.runtime/`: Git으로 보존할 작업별 산출물
 - `scripts/verify`: 완료 전 baseline 검증
 - `goal-requirements/`, `requirements/`, `plans/`: 목표, 요구사항, 계획 산출물
 - `contexts/`: 디자인, 검토, 실행 맥락 등 필요한 보조 산출물
@@ -42,7 +45,7 @@
 !/requirements/.gitkeep
 ```
 
-`temp/`, 캐시, 빌드 결과, 로그, `.env`, `node_modules/` 같은 로컬 실행 산출물은 계속 ignore 상태로 둔다.
+`.runtime/<작업이름>/`은 로그를 포함해 Git 추적 대상이다. 공개할 수 있는 산출물만 선별해 커밋한다. `.env`, 인증 키, 캐시, 빌드 결과, `temp/`와 `.runtime/` 밖의 일반 로그는 계속 제외한다.
 
 ## Bootstrap Checklist
 
@@ -56,10 +59,8 @@
 
 2. 프로젝트 이름과 목적을 반영한다.
 
-   - `README.md`: 프로젝트 이름, 한 줄 설명, 실제 실행 및 개발 명령
+   - `README.md`: 프로젝트 이름, 한 줄 설명, 실행 환경, 기술 스택, 개발·테스트·배포 명령
    - `VISION.md`: core value, 궁극적인 목표, 문제, 대상 사용자, 성공 기준, anti-goals
-   - `docs/tech_stack.md`: 선택된 런타임, 프레임워크, 테스트, 배포, 제약
-   - `docs/history_archives/history.md`: 부트스트랩 이력과 중요한 초기 결정
    - `goal-requirements/`, `requirements/`, `plans/`: 첫 목표, 요구사항, 계획 및 진행 상태
 
 3. `CLAUDE.md`에 프로젝트 계약을 적고 `cp CLAUDE.md AGENTS.md`로 두 지침을 맞춘다.
@@ -203,7 +204,6 @@
     - 프로젝트화된 `README.md`
     - 프로젝트화된 `AGENTS.md`
     - 채워진 `VISION.md`
-    - 채워진 `docs/tech_stack.md`
     - 조정된 `.gitignore`
     - 실제 baseline을 실행하는 `scripts/verify`
     - 필요한 경우 `DESIGN.md`, `.env.example`, `scripts/init_worktree.sh`
@@ -223,7 +223,7 @@
 
 ```text
 이 레포는 방금 템플릿에서 부트스트랩한 새 프로젝트야.
-먼저 GETTING_STARTED.md, AGENTS.md, README.md, VISION.md, docs/tech_stack.md, scripts/verify, .gitignore를 읽고,
+먼저 GETTING_STARTED.md, AGENTS.md, README.md, VISION.md, scripts/verify, .gitignore를 읽고,
 부트스트랩 누락 사항을 찾아줘. 그런 다음 프로젝트의 방향성과 궁극적인 목표를 이해하기 위한 인터뷰 질문을 해줘.
 아직 구현하지 말고 필요한 수정 체크리스트와 우선순위를 제안해줘.
 ```
@@ -237,7 +237,7 @@
 - `AGENTS.md`에 남은 template placeholder가 없다.
 - `.gitignore`가 실제 프로젝트의 durable artifacts를 숨기지 않는다.
 - `scripts/verify`가 현재 스택의 안정적인 local baseline을 실행한다.
-- `VISION.md`, tech stack, progress 문서가 실제 프로젝트 상태를 설명한다.
+- `VISION.md`, `README.md`, 진행 상황 문서가 실제 프로젝트 상태를 설명한다.
 - 초기 방향성 인터뷰 결과가 `VISION.md`와 `AGENTS.md`에 반영되어 있다.
 - 요구사항 또는 goal-requirements 경로 중 하나가 선택되어 첫 작업의 source of truth가 만들어져 있다.
 - `scripts/verify`가 통과하거나, 아직 구현 전이라 통과할 수 없는 이유와 다음 수정 작업이 명확히 기록되어 있다.
